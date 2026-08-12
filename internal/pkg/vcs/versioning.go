@@ -125,7 +125,7 @@ func GetUncommittedChanges(vcs Vcs) ([]FileChange, error) {
 		}
 		statusName := strings.SplitN(strings.Trim(line, " "), " ", 2)
 		statuses := strings.Trim(statusName[0], " ")
-		if !strings.Contains(statuses, "D") {
+		if strings.Contains(statuses, "D") {
 			continue
 		}
 		result = append(result, FileChange{
