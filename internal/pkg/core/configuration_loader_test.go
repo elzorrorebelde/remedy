@@ -177,7 +177,7 @@ var _ = Describe("Configuration loader", func() {
 		_, validationError := loader.ValidateAndLoad(configurationUri)
 
 		Expect(validationError.Error()).
-			To(HaveSuffix("Error with field 'headerFile': String length must be greater than or equal to 1"))
+			To(HaveSuffix("error with field 'headerFile': String length must be greater than or equal to 1"))
 	})
 
 	It("rejects configuration with missing comment style", func() {
@@ -187,7 +187,7 @@ var _ = Describe("Configuration loader", func() {
 		_, validationError := loader.ValidateAndLoad(configurationUri)
 
 		Expect(validationError.Error()).
-			To(HavePrefix("Error with field 'style': style must be one of the following:"))
+			To(HavePrefix("error with field 'style': style must be one of the following:"))
 	})
 
 	It("rejects configuration with invalid comment style", func() {
@@ -205,7 +205,7 @@ var _ = Describe("Configuration loader", func() {
 
 		_, validationError := loader.ValidateAndLoad(configurationUri)
 
-		Expect(validationError.Error()).To(Equal("Error with field 'includes': Array must have at least 1 items"))
+		Expect(validationError.Error()).To(Equal("error with field 'includes': Array must have at least 1 items"))
 	})
 
 	It("rejects configuration with empty includes", func() {

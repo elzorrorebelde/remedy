@@ -44,7 +44,7 @@ var _ = Describe("VCS", func() {
 	})
 
 	It("retrieves committed changes", func() {
-		vcsMock.On("Diff", "--name-status", "origin/master..HEAD").Return(`M	.gitignore
+		vcsMock.On("Diff", []string{"--name-status", "origin/master..HEAD"}).Return(`M	.gitignore
 M	configuration.go
 D	header.go
 D	header_test.go
@@ -64,7 +64,7 @@ A	license-header.txt
 	})
 
 	It("retrieves uncommitted files", func() {
-		vcsMock.On("Status", "--porcelain").Return(` M Gopkg.lock
+		vcsMock.On("Status", []string{"--porcelain"}).Return(` M Gopkg.lock
  D main.go
 ?? build.sh
 ?? git.go
@@ -81,7 +81,7 @@ A	license-header.txt
 	})
 
 	It("retrieves no changes when everything is committed", func() {
-		vcsMock.On("Status", "--porcelain").Return(` M Gopkg.lock
+		vcsMock.On("Status", []string{"--porcelain"}).Return(` M Gopkg.lock
  D main.go
 ?? build.sh
 ?? git.go
@@ -100,17 +100,17 @@ A	license-header.txt
 	Describe("retrieves file history", func() {
 
 		var (
-			logArguments []interface{}
-			fakeTime FakeTime
+			logArguments []string
+			fakeTime     FakeTime
 		)
 
 		BeforeEach(func() {
-			logArguments = []interface{}{"--follow", "--name-status", "--format=%at", "--"}
+			logArguments = []string{"--follow", "--name-status", "--format=%at", "--"}
 			fakeTime = FakeTime{timestamp: fakeNow}
 		})
 
 		It("retrieves the first and last commit years", func() {
-			vcsMock.On("Log", append(logArguments, "somefile.go")...).Return(`1537974554
+			vcsMock.On("Log", append(logArguments, "somefile.go")).Return(`1537974554
 
 M	somefile.go
 1537844925
@@ -129,7 +129,7 @@ A	cmd/commands/ginkgo_suite_test.go
 		})
 
 		It("returns current year for unversioned files", func() {
-			vcsMock.On("Log", append(logArguments, "somefile.go")...).Return(``, nil)
+			vcsMock.On("Log", append(logArguments, "somefile.go")).Return(``, nil)
 			currentYear := fakeTime.Now().Year()
 
 			history, err := GetFileHistory(vcs, "somefile.go", fakeTime)
@@ -140,7 +140,7 @@ A	cmd/commands/ginkgo_suite_test.go
 		})
 
 		It("returns the commit year for both creation and last edition year when file has been committed only once", func() {
-			vcsMock.On("Log", append(logArguments, "somefile.go")...).Return(`405561600
+			vcsMock.On("Log", append(logArguments, "somefile.go")).Return(`405561600
 
 A	somefile.go
 `, nil)
@@ -152,7 +152,7 @@ A	somefile.go
 		})
 
 		It("ignores commits which are pure renames", func() {
-			vcsMock.On("Log", append(logArguments, "pkg/core/ginkgo_suite_test.go")...).
+			vcsMock.On("Log", append(logArguments, "pkg/core/ginkgo_suite_test.go")).
 				Return(`1551657600
 
 R100	cmd/commands/ginkgo_suite_test.go	pkg/core/ginkgo_suite_test.go
@@ -168,7 +168,7 @@ A	cmd/commands/ginkgo_suite_test.go
 		})
 
 		It("ignores commits which are pure copies", func() {
-			vcsMock.On("Log", append(logArguments, "pkg/core/ginkgo_suite_test.go")...).
+			vcsMock.On("Log", append(logArguments, "pkg/core/ginkgo_suite_test.go")).
 				Return(`1551657600
 
 C100	cmd/commands/ginkgo_suite_test.go	pkg/core/ginkgo_suite_test.go
@@ -184,7 +184,7 @@ A	cmd/commands/ginkgo_suite_test.go
 		})
 
 		It("should fail on invalid output", func() {
-			vcsMock.On("Log", append(logArguments, "somefile.go")...).Return(`wat
+			vcsMock.On("Log", append(logArguments, "somefile.go")).Return(`wat
 saywat
 `, nil)
 
