@@ -244,7 +244,7 @@ func (evt *ExecutionVcsTracker) getTrackerFilePath() (string, error) {
 	path := fmt.Sprintf("%s/%s", root, ".remedy-run")
 	info, err := evt.FileSystem.FileReader.Stat(path)
 	if os.IsNotExist(err) {
-		return "", err
+		return path, err
 	}
 	if err != nil {
 		return "", err
