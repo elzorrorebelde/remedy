@@ -4,7 +4,11 @@
 }:
 
 {
-  packages = [ pkgs.git ];
+  packages = [
+    pkgs.git
+    pkgs.gnumake
+    pkgs.go-mockery
+  ];
 
   languages.go = {
     enable = true;
@@ -19,13 +23,13 @@
 
   enterShell = ''
     go version
+    mockery version
   '';
 
   # https://devenv.sh/tests/
   enterTest = ''
     echo "Running tests"
-    git --version | grep --color=auto "${pkgs.git.version}"
-    go test -v ./...
+    make test
   '';
 
   # https://devenv.sh/git-hooks/

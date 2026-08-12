@@ -1,0 +1,30 @@
+all: false
+dir: '{{.InterfaceDir}}_mocks'
+filename: '{{.InterfaceName}}.go'
+force-file-write: true
+formatter: goimports
+include-auto-generated: false
+log-level: info
+structname: '{{.InterfaceName}}'
+pkgname: '{{lower .SrcPackageName}}_mocks'
+recursive: true
+require-template-schema-exists: true
+template: testify
+template-schema: '{{.Template}}.schema.json'
+packages:
+  github.com/elzorrorebelde/remedy/internal/pkg/core:
+    interfaces:
+      ExecutionTracker:
+  github.com/elzorrorebelde/remedy/internal/pkg/fs:
+    interfaces:
+      File:
+      FileReader:
+      FileWriter:
+      PathMatcher:
+  github.com/elzorrorebelde/remedy/internal/pkg/helper:
+    interfaces:
+      Clock:
+  github.com/elzorrorebelde/remedy/internal/pkg/vcs:
+    interfaces:
+      Vcs:
+      VersioningClient:
