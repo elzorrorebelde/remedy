@@ -28,8 +28,14 @@ type Configuration struct {
 	CommentStyle string            `json:"style"`
 	Includes     []string          `json:"includes"`
 	Excludes     []string          `json:"excludes,omitempty"`
+	Owners       []Owner           `json:"owners,omitempty"`
 	TemplateData map[string]string `json:"data,omitempty"`
 	Path         *string
+}
+
+type Owner struct {
+	Since     string `json:"since,omitempty"`
+	Until     string `json:"until,omitempty"`
 }
 
 type ChangeSet struct {

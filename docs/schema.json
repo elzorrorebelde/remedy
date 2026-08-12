@@ -40,6 +40,30 @@
         "type": "string"
       }
     },
+    "owners": {
+      "description": "People that has own the project",
+      "type": "array",
+      "items": {
+	"type": "object",
+	"minProperties": 1,
+	"maxProperties": 1,
+	"additionalProperties": {
+	  "type": "object",
+	  "additionalProperties": false,
+	  "minProperties": 1,
+	  "properties": {
+	    "since": {
+	      "type": "string",
+	      "pattern": "^[0-9a-f]{7,40}$"
+	    },
+	    "until": {
+	      "type": "string",
+	      "pattern": "^[0-9a-f]{7,40}$"
+	    }
+	  }
+	}
+      }
+    },
     "data": {
       "description": "Template parameters referenced in `headerFile` as `{{.NameOfParameter}}`",
       "type": "object",
@@ -59,7 +83,11 @@
         "EndYear": {
           "$comment": "EndYear is a reserved property and cannot be used",
           "not": {}
-        }
+        },
+	"Owners": {
+	  "$comment": "Copyright with year range for each previous/actual owner of the project",
+	  "not": {}
+	}
       }
     }
   },
