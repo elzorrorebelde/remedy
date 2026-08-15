@@ -42,7 +42,7 @@ limitations under the License.
 All you have to do then is:
 
 ```shell
- cd $(mktemp -d) && go get -u github.com/elzorrorebelde/remedy/cmd/remedy && cd -
+ go install github.com/elzorrorebelde/remedy/cmd/remedy@latest
  ${GOBIN:-`go env GOPATH`/bin}/remedy
 ```
 
@@ -54,7 +54,7 @@ This file must be versioned along with the source file changes.
 Alternatively, the configuration file can be explicitly provided:
 
 ```shell
- go get -u github.com/elzorrorebelde/remedy
+ go install github.com/elzorrorebelde/remedy/cmd/remedy@latest
  ${GOBIN:-`go env GOPATH`/bin}/remedy --configuration /path/to/configuration.json
 ```
 
@@ -74,6 +74,8 @@ There is, to the author knowledge, no automatic solution to distinguish a trivia
 Based on this premise, `remedy` will process all files matching the configuration and that have been changed since its last execution.
 `remedy` will then compute the copyright year, file by file, from their available versioning information (typically by retrieving the relevant dates from Git commits).
 
+Files that have been deleted from the working tree are skipped automatically. A missing execution tracker (`.remedy-run`) is handled gracefully: `remedy` simply treats it as a first run and triggers a full scan.
+
 **It is up to the project maintainer to discard the generated changes if they are not relevant.**
 
 - > The [first] date on the [copyright] notice establishes how far back the claim is made.
@@ -89,13 +91,13 @@ This claim could predate any commit associated to the file (imagine a file copie
 
 In layman's terms, here are all the possible settings:
 
-Setting            | Type                    | Definition                                             |
-| ---------------- |:----------------------: | -----------------------------------------------------: |
-| `headerFile`     | string                  | **[required]** Path to the parameterized license header. Parameters are referenced with the following syntax: {{.PARAMETER-NAME}}               |
-| `style`          | string                  | **[required]** See all the possible names [here](https://raw.githubusercontent.com/elzorrorebelde/remedy/master/docs/schema.json). The lookup is case-insensitive. |
-| `includes`       | array of strings        | **[required, min size=1]** File globs to include (`*` and `**` are supported)     |
-| `excludes`       | array of strings        | File globs to exclude (`*` and `**` are supported)     |
-| `data`           | map of string to string | Key-value pairs, matching the parameters used in `headerFile` except for the reserved parameters (see below section).
+| Setting      | Type                    | Definition                                                                                                                                                                                                                                                                                                           |
+|--------------|-------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `headerFile` | string                  | **[required]** Path to the parameterized license header. Parameters are referenced with the following syntax: {{.PARAMETER-NAME}}                                                                                                                                                                                    |
+| `style`      | string                  | **[required]** Comment style to apply. Supported values (case-insensitive): `SlashStar`, `SlashSlash`, `Hash`, `DashDash`, `SemiColon`, `Rem`, `SlashStarStar`, `Xml`, `SingleQuote`. The complete list is defined in the [schema](https://raw.githubusercontent.com/elzorrorebelde/remedy/master/docs/schema.json). |
+| `includes`   | array of strings        | **[required, min size=1]** File globs to include (`*` and `**` are supported)                                                                                                                                                                                                                                        |
+| `excludes`   | array of strings        | File globs to exclude (`*` and `**` are supported)                                                                                                                                                                                                                                                                   |
+| `data`       | map of string to string | Key-value pairs, matching the parameters used in `headerFile` except for the reserved parameters (see below section).                                                                                                                                                                                                |
 
 #### Reserved parameters
 
