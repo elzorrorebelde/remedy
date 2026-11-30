@@ -21,137 +21,174 @@ import (
 	"regexp"
 	"sort"
 	"strings"
-	tpl "text/template"
 )
 
-func ComputeHeaderDetectionRegex(lines []string, data map[string]string) (string, error) {
-	unprocessedRegex := strings.Join(computeRegex(lines), "")
-	processedRegex, err := injectDataRegex(unprocessedRegex, data)
-	return processedRegex, err
+const (
+	// horizontalSpace matches any horizontal whitespace a formatter may insert
+	horizontalSpace = `[\t\v\f\r ]`
+	// trailingNoise matches punctuation a formatter may add or remove at the end
+	// of a line
+	trailingNoise = `[,.;:?!\t\v\f\r ]*`
+)
+
+// ComputeHeaderDetectionRegex builds a single regexp matching any commented
+// rendering of the given header lines. Formatting noise is tolerated and every
+// template field ({{.Foo}}) matches any value, which makes the regexp usable to
+// detect the header written by a previous execution of remedy.
+func ComputeHeaderDetectionRegex(lines []string) string {
+	styles := extractValues(SupportedStyleCatalog())
+	matchingLines := make([]string, 0, len(lines))
+	for _, line := range lines {
+		if line != "" {
+			matchingLines = append(matchingLines, MatchingLine(line, styles))
+		}
+	}
+	return Flags() +
+		OpeningLine(styles) +
+		commentedEmptyLine(styles) +
+		strings.Join(matchingLines, commentedEmptyLine(styles)) +
+		commentedEmptyLine(styles) +
+		ClosingLine(styles)
 }
 
-func computeRegex(lines []string) []string {
-	styles := extractValues(SupportedStyleCatalog())
-	result := make([]string, 0)
-	result = append(result, Flags())
-	result = append(result, OpeningLine(styles))
-	for _, line := range lines {
-		if line == "" {
+// Flags returns the regexp flags applied to the whole detection pattern.
+// Matching is deliberately case-insensitive: a formatter or an editor may change
+// the case of a header line without changing its meaning.
+//
+// Visible for testing.
+func Flags() string {
+	return "(?i)"
+}
+
+// OpeningLine returns the optional regexp fragment matching the line that opens
+// a block comment (for example "/*" or "<!--"), for the styles that have one.
+//
+// Visible for testing.
+func OpeningLine(styles []CommentStyle) string {
+	opening := combineRegexes(styles, func(style CommentStyle) string { return style.GetOpeningString() })
+	return fmt.Sprintf(`(%s*%s%s*\n)?`, horizontalSpace, opening, horizontalSpace)
+}
+
+// MatchingLine returns the regexp fragment matching one commented header line.
+// It tolerates missing or extra decoration spaces, optional punctuation and
+// trailing noise.
+//
+// Visible for testing.
+func MatchingLine(line string, styles []CommentStyle) string {
+	prefixes := combineRegexes(styles, func(style CommentStyle) string { return style.GetString() })
+	return fmt.Sprintf(`%s*%s?%s*%s%s\n?`, horizontalSpace, prefixes, horizontalSpace, linePattern(line), trailingNoise)
+}
+
+// ClosingLine returns the optional regexp fragment matching the line that
+// closes a block comment (for example "*/" or "-->"), for the styles that have
+// one.
+//
+// Visible for testing.
+func ClosingLine(styles []CommentStyle) string {
+	closing := combineRegexes(styles, func(style CommentStyle) string { return style.GetClosingString() })
+	return fmt.Sprintf(`(?:%s*%s%s*)?`, horizontalSpace, closing, horizontalSpace)
+}
+
+// commentedEmptyLine returns the regexp fragment matching any number of empty
+// lines, either blank or reduced to a comment symbol (for example " *" or
+// "#"). Formatters and manual edits insert or remove such lines freely.
+func commentedEmptyLine(styles []CommentStyle) string {
+	prefixes := combineRegexes(styles, func(style CommentStyle) string { return style.GetString() })
+	return fmt.Sprintf(`(?:%s?\n)*`, prefixes)
+}
+
+// linePattern turns one header line into a regex fragment:
+//   - a template field ({{.Foo}}) becomes a hole matching any text on the line
+//   - punctuation a formatter may touch becomes an optional character
+//   - a run of horizontal whitespace becomes one-or-more whitespace characters
+//   - everything else is matched literally
+func linePattern(line string) string {
+	result := strings.Builder{}
+	for i := 0; i < len(line); {
+		switch {
+		case strings.HasPrefix(line[i:], "{{"):
+			end := strings.Index(line[i:], "}}")
+			if end == -1 {
+				result.WriteString(quote(line[i:]))
+				i = len(line)
+				continue
+			}
+			result.WriteString(`.*`)
+			i += end + len("}}")
+		case isHorizontalSpace(line[i]):
+			for i < len(line) && isHorizontalSpace(line[i]) {
+				i++
+			}
+			result.WriteString(horizontalSpace + `+`)
+		case isLoosePunctuation(line, i):
+			result.WriteString(`.?`)
+			i++
+		default:
+			start := i
+			for i < len(line) && !startsSpecial(line, i) {
+				i++
+			}
+			result.WriteString(quote(line[start:i]))
+		}
+	}
+	return result.String()
+}
+
+// startsSpecial reports whether the byte at index i opens a template field, a
+// run of horizontal whitespace or loose punctuation, that is, something
+// linePattern must translate instead of quoting literally.
+func startsSpecial(line string, i int) bool {
+	return strings.HasPrefix(line[i:], "{{") ||
+		isHorizontalSpace(line[i]) ||
+		isLoosePunctuation(line, i)
+}
+
+// isHorizontalSpace reports whether char is a horizontal whitespace byte.
+func isHorizontalSpace(char byte) bool {
+	return char == '\t' || char == '\v' || char == '\f' || char == '\r' || char == ' '
+}
+
+// isLoosePunctuation reports whether the byte at index i may be added to or
+// removed from a line by a formatter, which makes it optional in the pattern.
+func isLoosePunctuation(line string, i int) bool {
+	switch line[i] {
+	case ',', ';', ':', '?', '!':
+		return true
+	case '.':
+		// a dot is sentence punctuation at the end of the line or right before a
+		// space; any other dot belongs to a version number or a template value.
+		return i == len(line)-1 || line[i+1] == ' '
+	}
+	return false
+}
+
+// quote escapes a literal so that it cannot be interpreted as regexp syntax.
+func quote(literal string) string {
+	return regexp.QuoteMeta(literal)
+}
+
+// combineRegexes builds one alternation from the styles' non-empty symbols,
+// dropping duplicates (SlashStar and SlashStarStar share the same line prefix).
+func combineRegexes(styles []CommentStyle, getLine func(CommentStyle) string) string {
+	seen := make(map[string]bool, len(styles))
+	alternatives := make([]string, 0, len(styles))
+	for _, style := range styles {
+		symbol := getLine(style)
+		if symbol == "" {
 			continue
 		}
-		result = append(result, commentedEmptyLine(styles))
-		result = append(result, MatchingLine(line, styles))
-	}
-	result = append(result, commentedEmptyLine(styles))
-	result = append(result, ClosingLine(styles))
-	return result
-}
-
-// visible for testing
-func Flags() string {
-	return "(?im)"
-}
-
-// visible for testing
-func OpeningLine(styles []CommentStyle) string {
-	openingLine := fmt.Sprintf(`([\t\v\f\r ]*%s[\t\v\f\r ]*\n)?`, combineRegexes(styles, func(style CommentStyle) string { return style.GetOpeningString() }))
-	return openingLine
-}
-
-// visible for testing
-func MatchingLine(line string, styles []CommentStyle) string {
-	openingStyleSymbolRegex := combineRegexes(styles, func(style CommentStyle) string { return style.GetString() })
-	normalizedLine := normalizePunctuation(line)
-	middleLine := fmt.Sprintf(`[\t\v\f\r ]*%s?[\t\v\f\r ]*\Q%s\E[,.;:?!\t\v\f\r ]*\n?`, openingStyleSymbolRegex, normalizedLine)
-	builder := strings.Builder{}
-	builder.WriteString(middleLine)
-	return builder.String()
-}
-
-func normalizePunctuation(line string) string {
-	ignore := `\E.?\Q`
-	normalizedLine := ""
-	// we could use a(n only) slightly better heuristic with a regex matching all dots
-	// not prefixed by a digit or a couple of { and 0-n spaces
-	// but no support for negative lookbehind in Golang regex engine so here we go :(
-	for k, v := range line {
-		if v == ',' || v == ';' || v == ':' || v == '?' || v == '!' {
-			normalizedLine += ignore
-		} else if v == '.' && (k == len(line)-1 || line[k:k+2] == ". ") {
-			// dots in template expressions must and in numerical expressions should be preserved
-			// hence the poor heuristic of the following space or dot as last line's character
-			normalizedLine += ignore
-		} else {
-			normalizedLine += string(v)
+		// spaces inside a comment symbol may be formatted away
+		regex := strings.ReplaceAll(quote(symbol), " ", " ?")
+		if !seen[regex] {
+			seen[regex] = true
+			alternatives = append(alternatives, regex)
 		}
 	}
-	result := strings.NewReplacer(
-		`\t\t`, `\t`,
-		`\v\v`, `\v`,
-		`\f\f`, `\f`,
-		`\r\r`, `\r`,
-		"  ", " ",
-	).Replace(normalizedLine)
-	return strings.NewReplacer(
-		"\t", `\E\t+\Q`,
-		"\v", `\E\v+\Q`,
-		"\f", `\E\f+\Q`,
-		"\r", `\E\r+\Q`,
-		" ", `\E +\Q`,
-	).Replace(result)
+	return fmt.Sprintf("(?:%s)", strings.Join(alternatives, "|"))
 }
 
-// visible for testing
-func ClosingLine(styles []CommentStyle) string {
-	closingLine := fmt.Sprintf(`(?:[\t\v\f\r ]*%s[\t\v\f\r ]*)?`, combineRegexes(styles, func(style CommentStyle) string { return style.GetClosingString() }))
-	return closingLine
-}
-
-func commentedEmptyLine(styles []CommentStyle) string {
-	emptyLines := combineRegexes(styles, func(style CommentStyle) string { return style.GetString() })
-	return fmt.Sprintf(`(?:%s?\n)*`, emptyLines)
-}
-
-func combineRegexes(styles []CommentStyle, getLine func(CommentStyle) string) string {
-	regexes := make([]string, 0)
-	for _, style := range styles {
-		commentSymbol := getLine(style)
-		if line := commentSymbol; line != "" {
-			regex := escape(line)
-			// spaces may be formatted away - make the space optional
-			regex = strings.ReplaceAll(regex, " ", " ?")
-			regexes = append(regexes, regex)
-		}
-	}
-	return fmt.Sprintf("(?:%s)", strings.Join(regexes, "|"))
-}
-
-func escape(str string) string {
-	return strings.ReplaceAll(regexp.QuoteMeta(str), "/", `\/`)
-}
-
-func injectDataRegex(result string, data map[string]string) (string, error) {
-	template, err := tpl.New("header-regex").Parse(result)
-	if err != nil {
-		return "", err
-	}
-	builder := &strings.Builder{}
-	templateParameters := regexValues(data)
-	err = template.Execute(builder, templateParameters)
-	if err != nil {
-		return "", err
-	}
-	return builder.String(), nil
-}
-
-func regexValues(data map[string]string) map[string]string {
-	result := make(map[string]string)
-	for k := range data {
-		result[k] = `\E.*\Q`
-	}
-	return result
-}
-
+// extractValues returns the comment styles sorted by name, so that the
+// generated pattern does not depend on map iteration order.
 func extractValues(commentStyles map[string]CommentStyle) []CommentStyle {
 	result := make([]CommentStyle, len(commentStyles))
 	i := 0

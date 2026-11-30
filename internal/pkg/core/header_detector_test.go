@@ -33,11 +33,8 @@ var _ = Describe("Header detector", func() {
 // with some text`
 
 		It("should detect it", func() {
-			regex, err := core.ComputeHeaderDetectionRegex(
-				[]string{"some multi-line header", "with some text"},
-				map[string]string{})
-
-			Expect(err).NotTo(HaveOccurred())
+			regex := core.ComputeHeaderDetectionRegex(
+				[]string{"some multi-line header", "with some text"})
 			Expect(matchLeftMostPositions(regex, file)).To(Equal([]int{0, 43}))
 		})
 	})
@@ -50,11 +47,8 @@ hello
 world`
 
 		It("should detect it", func() {
-			regex, err := core.ComputeHeaderDetectionRegex(
-				[]string{"some multi-line header", "with some text"},
-				map[string]string{})
-
-			Expect(err).NotTo(HaveOccurred())
+			regex := core.ComputeHeaderDetectionRegex(
+				[]string{"some multi-line header", "with some text"})
 			Expect(matchLeftMostPositions(regex, file)).To(Equal([]int{0, 44}))
 		})
 	})
@@ -69,11 +63,8 @@ hello
 world`
 
 		It("should detect it", func() {
-			regex, err := core.ComputeHeaderDetectionRegex(
-				[]string{"some multi-line header", "with some text"},
-				map[string]string{})
-
-			Expect(err).NotTo(HaveOccurred())
+			regex := core.ComputeHeaderDetectionRegex(
+				[]string{"some multi-line header", "with some text"})
 			Expect(matchLeftMostPositions(regex, file)).To(Equal([]int{0, 87}))
 		})
 	})
@@ -90,17 +81,13 @@ hello
 world`
 
 		It("should detect it", func() {
-			regex, err := core.ComputeHeaderDetectionRegex(
-				[]string{"some multi-line header", "with some text"},
-				map[string]string{})
-
-			Expect(err).NotTo(HaveOccurred())
+			regex := core.ComputeHeaderDetectionRegex(
+				[]string{"some multi-line header", "with some text"})
 			Expect(matchLeftMostPositions(regex, file)).To(Equal([]int{0, 50}))
 		})
 	})
 
 	Context("with newline and whitespace variations", func() {
-
 
 		const file = `    /**
  * 
@@ -113,17 +100,13 @@ hello
 world`
 
 		It("should detect it", func() {
-			regex, err := core.ComputeHeaderDetectionRegex(
-				[]string{"some multi-line header", "with some text"},
-				map[string]string{})
-
-			Expect(err).NotTo(HaveOccurred())
+			regex := core.ComputeHeaderDetectionRegex(
+				[]string{"some multi-line header", "with some text"})
 			Expect(matchLeftMostPositions(regex, file)).To(Equal([]int{0, 87}))
 		})
 	})
 
 	Context("with punctuation and whitespace variations in the source file", func() {
-
 
 		const file = `// some multi-line header.!:
 // with some text ,?;
@@ -131,17 +114,13 @@ hello
 world`
 
 		It("should detect it", func() {
-			regex, err := core.ComputeHeaderDetectionRegex(
-				[]string{"some multi-line header", "with some text"},
-				map[string]string{})
-
-			Expect(err).NotTo(HaveOccurred())
+			regex := core.ComputeHeaderDetectionRegex(
+				[]string{"some multi-line header", "with some text"})
 			Expect(matchLeftMostPositions(regex, file)).To(Equal([]int{0, 51}))
 		})
 	})
 
 	Context("with punctuation and whitespace variations in the license header template", func() {
-
 
 		const file = `// some multi-line header
 // with some text
@@ -149,17 +128,13 @@ hello
 world`
 
 		It("should detect it", func() {
-			regex, err := core.ComputeHeaderDetectionRegex(
-				[]string{"some. multi-line.  header!", "with  some text?"},
-				map[string]string{})
-
-			Expect(err).NotTo(HaveOccurred())
+			regex := core.ComputeHeaderDetectionRegex(
+				[]string{"some. multi-line.  header!", "with  some text?"})
 			Expect(matchLeftMostPositions(regex, file)).To(Equal([]int{0, 44}))
 		})
 	})
 
 	Context("with whitespaces variations with comment style symbols including whitespaces", func() {
-
 
 		const file = `/* 
  * 
@@ -170,11 +145,8 @@ hello
 world`
 
 		It("should detect it", func() {
-			regex, err := core.ComputeHeaderDetectionRegex(
-				[]string{"some multi-line header", "with some text"},
-				map[string]string{})
-
-			Expect(err).NotTo(HaveOccurred())
+			regex := core.ComputeHeaderDetectionRegex(
+				[]string{"some multi-line header", "with some text"})
 			Expect(matchLeftMostPositions(regex, file)).To(Equal([]int{0, 51}))
 		})
 	})
@@ -238,19 +210,28 @@ func main() {
 
 		It("computes a regex to match existing header", func() {
 			templateLines := strings.Split(template, "\n")
-			templateParameters := map[string]string{
-				"Owner":     "Florent Biville (@fbiville)",
-				"YearRange": "{{.YearRange}}",
-			}
 
-			regex, err := core.ComputeHeaderDetectionRegex(templateLines, templateParameters)
+			regex := core.ComputeHeaderDetectionRegex(templateLines)
 
-			Expect(err).NotTo(HaveOccurred())
 			Expect(matchLeftMostPositions(regex, file)).To(Equal([]int{0, 610}))
+		})
+	})
+
+	Context("with template fields", func() {
+
+		It("matches any value for each field", func() {
+			regex := regexp.MustCompile(core.ComputeHeaderDetectionRegex(
+				[]string{"Copyright {{.YearRange}} {{.Owner}}"}))
+
+			Expect(regex.MatchString("// Copyright 2014 ACME")).To(BeTrue(), "matches a single year")
+			Expect(regex.MatchString("# Copyright 2014-2024 Someone Else")).To(BeTrue(), "matches a year range and another owner")
+			Expect(regex.MatchString("// Licensed under the Apache License")).To(BeFalse(), "does not match another header")
 		})
 	})
 })
 
+// matchLeftMostPositions compiles regex and returns the position of its
+// leftmost match in contents, or nil when it does not match.
 func matchLeftMostPositions(regex, contents string) []int {
 	return regexp.MustCompile(regex).FindStringIndex(contents)
 }

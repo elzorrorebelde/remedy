@@ -22,11 +22,19 @@ import (
 	tpl "text/template"
 )
 
-type ParsedTemplate struct { // visible for testing
+// ParsedTemplate holds both sides of a parsed header template: the content to
+// write in the source files and the regexp detecting the header written by the
+// previous execution.
+//
+// Visible for testing.
+type ParsedTemplate struct {
 	ActualContent  string
 	DetectionRegex *regexp.Regexp
 }
 
+// ParseTemplate renders the current header template, with the comment style
+// applied and the reserved year parameters kept as placeholders for the second
+// pass, and computes the regexp detecting the header written previously.
 func ParseTemplate(versionedHeader *VersionedHeaderTemplate, style CommentStyle) (*ParsedTemplate, error) {
 	currentData := injectReservedYearParameter(versionedHeader.Current.Data)
 	commentedLines, err := ApplyComments(versionedHeader.Current.Lines, style)
@@ -43,23 +51,27 @@ func ParseTemplate(versionedHeader *VersionedHeaderTemplate, style CommentStyle)
 		return nil, err
 	}
 
-	previousData := injectReservedYearParameter(versionedHeader.Previous.Data)
-	regex, err := ComputeHeaderDetectionRegex(versionedHeader.Previous.Lines, previousData)
+	detectionRegex, err := regexp.Compile(ComputeHeaderDetectionRegex(versionedHeader.Previous.Lines))
 	if err != nil {
 		return nil, err
 	}
 	return &ParsedTemplate{
 		ActualContent:  builder.String(),
-		DetectionRegex: regexp.MustCompile(regex),
+		DetectionRegex: detectionRegex,
 	}, nil
 }
 
-// injects reserved parameter into template data map by setting values as template placeholders
-// the template will be parsed a second time, file by file, with the actual values
-func injectReservedYearParameter(currentData map[string]string) map[string]string {
-	currentData["Year"] = "{{.YearRange}}" // deprecated but kept for backwards compatibility
-	currentData["YearRange"] = "{{.YearRange}}"
-	currentData["StartYear"] = "{{.StartYear}}"
-	currentData["EndYear"] = "{{.EndYear}}"
-	return currentData
+// injectReservedYearParameter returns a copy of data where the reserved year
+// parameters are set to template placeholders. The template is then parsed a
+// second time, file by file, with the actual year values.
+func injectReservedYearParameter(data map[string]string) map[string]string {
+	result := make(map[string]string, len(data)+4)
+	for key, value := range data {
+		result[key] = value
+	}
+	result["Year"] = "{{.YearRange}}" // deprecated but kept for backwards compatibility
+	result["YearRange"] = "{{.YearRange}}"
+	result["StartYear"] = "{{.StartYear}}"
+	result["EndYear"] = "{{.EndYear}}"
+	return result
 }

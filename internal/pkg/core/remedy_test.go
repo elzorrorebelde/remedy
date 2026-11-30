@@ -34,7 +34,7 @@ var _ = Describe("Remedy", func() {
 		fileReader *fs_mocks.FileReader
 		fileWriter *fs_mocks.FileWriter
 		fileSystem *fs.FileSystem
-		remedy   *core.Remedy
+		remedy     *core.Remedy
 		delimiter  string
 	)
 
@@ -124,7 +124,7 @@ var _ = Describe("Remedy", func() {
 		fakeFile.On("Close").Return(nil).Once()
 
 		configuration := core.ChangeSet{
-			HeaderRegex:    getRegexWithParams(map[string]string{"Company": "Soloing Inc."}, "some multi-line header", "with some text from {{.Company}}"),
+			HeaderRegex:    getRegex("some multi-line header", "with some text from {{.Company}}"),
 			HeaderContents: newHeader,
 			Files:          []vcs.FileChange{{Path: fileName}},
 		}
@@ -253,7 +253,7 @@ var _ = Describe("Remedy", func() {
 		fakeFile.On("Close").Return(nil).Once()
 
 		configuration := core.ChangeSet{
-			HeaderRegex:    getRegexWithParams(map[string]string{"Year": "2022"}, "some header {{.Year}} and stuff"),
+			HeaderRegex:    getRegex("some header {{.Year}} and stuff"),
 			HeaderContents: newHeader,
 			Files:          []vcs.FileChange{{Path: fileName, CreationYear: 2022, LastEditionYear: 2024}},
 		}
@@ -279,10 +279,7 @@ var _ = Describe("Remedy", func() {
 		fakeFile.On("Close").Return(nil).Once()
 
 		configuration := core.ChangeSet{
-			HeaderRegex: getRegexWithParams(map[string]string{
-				"Year":    "{{.Year}}",
-				"Company": "ACME",
-			}, "Copyright {{.Year}} {{.Company}}"),
+			HeaderRegex:    getRegex("Copyright {{.Year}} {{.Company}}"),
 			HeaderContents: newHeader,
 			Files:          []vcs.FileChange{{Path: fileName, CreationYear: 2016, LastEditionYear: 2022}},
 		}
@@ -320,14 +317,7 @@ var _ = Describe("Remedy", func() {
 	})
 })
 
+// getRegex compiles the header detection regexp for the given header lines.
 func getRegex(headerLines ...string) *regexp.Regexp {
-	return getRegexWithParams(map[string]string{}, headerLines...)
-}
-
-func getRegexWithParams(params map[string]string, headerLines ...string) *regexp.Regexp {
-	regex, err := core.ComputeHeaderDetectionRegex(headerLines, params)
-	if err != nil {
-		panic(err)
-	}
-	return regexp.MustCompile(regex)
+	return regexp.MustCompile(core.ComputeHeaderDetectionRegex(headerLines))
 }
