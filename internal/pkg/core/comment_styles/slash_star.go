@@ -16,17 +16,25 @@
 
 package styles
 
+// SlashStar writes C style block comments.
 type SlashStar struct{}
 
+// GetName returns the name the style is registered under.
 func (SlashStar) GetName() string {
 	return "SlashStar"
 }
+
+// GetOpeningString returns the block comment opening symbol.
 func (SlashStar) GetOpeningString() string {
 	return "/*"
 }
+
+// GetString returns the symbol prepended to every header line.
 func (SlashStar) GetString() string {
 	return " * "
 }
+
+// GetClosingString returns the block comment closing symbol.
 func (SlashStar) GetClosingString() string {
 	return " */"
 }

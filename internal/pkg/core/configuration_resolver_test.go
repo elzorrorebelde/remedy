@@ -300,6 +300,8 @@ var _ = Describe("Configuration parser", func() {
 	})
 })
 
+// unchangedHeaderContents returns a versioned header template whose current and
+// previous versions are the same.
 func unchangedHeaderContents(lines string, data map[string]string, revision string) *core.VersionedHeaderTemplate {
 	unchangedTemplate := template(lines, data)
 	return &core.VersionedHeaderTemplate{
@@ -309,6 +311,7 @@ func unchangedHeaderContents(lines string, data map[string]string, revision stri
 	}
 }
 
+// template builds a header template from a multi-line string.
 func template(lines string, data map[string]string) *core.HeaderTemplate {
 	unchangedTemplate := &core.HeaderTemplate{
 		Lines: strings.Split(lines, "\n"),
@@ -317,6 +320,7 @@ func template(lines string, data map[string]string) *core.HeaderTemplate {
 	return unchangedTemplate
 }
 
+// onlyPaths drops every metadata of the given changes, keeping their path.
 func onlyPaths(changes []FileChange) []FileChange {
 	result := make([]FileChange, len(changes))
 	for i := range changes {

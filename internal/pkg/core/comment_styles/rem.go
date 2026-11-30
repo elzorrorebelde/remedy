@@ -16,18 +16,26 @@
 
 package styles
 
+// Rem writes batch file line comments.
 type Rem struct {
 }
 
+// GetName returns the name the style is registered under.
 func (Rem) GetName() string {
 	return "REM"
 }
+
+// GetOpeningString returns an empty string: this style has no block opening.
 func (Rem) GetOpeningString() string {
 	return ""
 }
+
+// GetString returns the symbol prepended to every header line.
 func (Rem) GetString() string {
 	return "REM "
 }
+
+// GetClosingString returns an empty string: this style has no block closing.
 func (Rem) GetClosingString() string {
 	return ""
 }

@@ -23,19 +23,28 @@ import (
 	styles "github.com/elzorrorebelde/remedy/internal/pkg/core/comment_styles"
 )
 
+// CommentStyle describes how a file format delimits comments.
 type CommentStyle interface {
+	// GetName returns the name the style is registered under.
 	GetName() string
+	// GetOpeningString returns the line opening a block comment, or an empty
+	// string for line comment styles.
 	GetOpeningString() string
+	// GetString returns the symbol prepended to every header line.
 	GetString() string
+	// GetClosingString returns the line closing a block comment, or an empty
+	// string for line comment styles.
 	GetClosingString() string
 }
 
+// CommentStyleSorter returns a less function ordering comment styles by name.
 func CommentStyleSorter(styles []CommentStyle) func(i, j int) bool {
 	return func(i, j int) bool {
 		return styles[i].GetName() < styles[j].GetName()
 	}
 }
 
+// SupportedStyleCatalog returns the supported comment styles indexed by name.
 func SupportedStyleCatalog() map[string]CommentStyle {
 	commentStyles := SupportedStyles()
 	result := make(map[string]CommentStyle, len(commentStyles))
@@ -45,6 +54,7 @@ func SupportedStyleCatalog() map[string]CommentStyle {
 	return result
 }
 
+// SupportedStyles returns one value of every supported comment style.
 func SupportedStyles() []CommentStyle {
 	return []CommentStyle{
 		styles.SlashStar{},
@@ -59,6 +69,8 @@ func SupportedStyles() []CommentStyle {
 	}
 }
 
+// ParseCommentStyle resolves a comment style name case-insensitively and exits
+// the program when the name is unknown.
 func ParseCommentStyle(name string) CommentStyle {
 	commentStyles := SupportedStyleCatalog()
 	for styleName, style := range commentStyles {
@@ -71,6 +83,8 @@ func ParseCommentStyle(name string) CommentStyle {
 	return nil
 }
 
+// ApplyComments decorates the given header lines with the comment symbols of
+// the style, adding the opening and closing lines when the style has them.
 func ApplyComments(lines []string, style CommentStyle) ([]string, error) {
 	result := make([]string, 0)
 	if openingLine := style.GetOpeningString(); openingLine != "" {
@@ -85,6 +99,8 @@ func ApplyComments(lines []string, style CommentStyle) ([]string, error) {
 	return result, nil
 }
 
+// prependLine prefixes one header line with the comment symbol of the style.
+// Empty lines keep only the symbol, trimmed from its trailing spaces.
 func prependLine(style CommentStyle, line string) string {
 	comment := style.GetString()
 	if line == "" {
@@ -93,6 +109,7 @@ func prependLine(style CommentStyle, line string) string {
 	return comment + line
 }
 
+// extractKeys returns the names of the given comment styles.
 func extractKeys(myMap map[string]CommentStyle) []string {
 	keys := make([]string, len(myMap))
 	i := 0

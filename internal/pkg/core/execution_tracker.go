@@ -60,6 +60,8 @@ type ExecutionVcsTracker struct {
 	ConfigLoader ConfigurationLoader
 }
 
+// RetrieveVersionedTemplate returns the currently configured header template,
+// the one used by the previous execution and the last tracked revision.
 func (evt *ExecutionVcsTracker) RetrieveVersionedTemplate(currentConfiguration *Configuration) (*VersionedHeaderTemplate, error) {
 	currentTemplate, err := evt.readCurrentTemplate(currentConfiguration)
 	if err != nil {
@@ -81,6 +83,8 @@ func (evt *ExecutionVcsTracker) RetrieveVersionedTemplate(currentConfiguration *
 	}, nil
 }
 
+// TrackExecution persists the current configuration and header template in the
+// execution tracker file.
 func (evt *ExecutionVcsTracker) TrackExecution(configurationPath *string) error {
 	trackerPath, err := evt.getTrackerFilePath()
 	if err != nil && !os.IsNotExist(err) {
@@ -109,6 +113,7 @@ encoded_header:%s
 	return evt.FileSystem.FileWriter.Write(trackerPath, contents, 0640)
 }
 
+// readCurrentTemplate loads the configured header template and its data.
 func (evt *ExecutionVcsTracker) readCurrentTemplate(configuration *Configuration) (*HeaderTemplate, error) {
 	headerBytes, err := evt.FileSystem.FileReader.Read(configuration.HeaderFile)
 	if err != nil {
@@ -117,6 +122,9 @@ func (evt *ExecutionVcsTracker) readCurrentTemplate(configuration *Configuration
 	return template(string(headerBytes), configuration.TemplateData), nil
 }
 
+// readFormerTemplate reads the header template and the revision of the previous
+// execution from the execution tracker file. It returns a nil template when the
+// file does not exist, which means the current execution is the first one.
 func (evt *ExecutionVcsTracker) readFormerTemplate(currentConfiguration *Configuration) (*HeaderTemplate, string, error) {
 	trackerFile, err := evt.getTrackerFilePath()
 	if os.IsNotExist(err) {
@@ -163,7 +171,8 @@ func (evt *ExecutionVcsTracker) readFormerTemplate(currentConfiguration *Configu
 	return previousHeaderTemplate, revision, nil
 }
 
-// Decodes configuration and header content serialized in the execution tracker file
+// readFormerTemplateByConfiguration decodes the configuration and the header
+// template serialized in the execution tracker file.
 func (evt *ExecutionVcsTracker) readFormerTemplateByConfiguration(trackerContents []byte, encodedConfiguration string) (*HeaderTemplate, error) {
 	configurationContents, err := base64.StdEncoding.DecodeString(encodedConfiguration)
 	if err != nil {
@@ -187,10 +196,10 @@ func (evt *ExecutionVcsTracker) readFormerTemplateByConfiguration(trackerContent
 	return template(string(previousHeader), previousConfiguration.TemplateData), nil
 }
 
-// Reads the configuration and header content from the serialized configuration path at the latest revision associated
-// with the execution tracker file
-// If the configuration path is not serialized in the execution tracker file, the current configuration path is assumed
-// (for backward compatibility's sake)
+// readFormerTemplateByVersioning reads the configuration and the header template
+// at the latest revision associated with the execution tracker file. When the
+// configuration path is not serialized in the tracker file, the current
+// configuration path is assumed, for backward compatibility's sake.
 func (evt *ExecutionVcsTracker) readFormerTemplateByVersioning(trackerContents string, lastExecutionRevision string, currentConfiguration *Configuration) (*HeaderTemplate, error) {
 	if lastExecutionRevision == "" {
 		return nil, fmt.Errorf("could not detect previous execution's revision")
@@ -225,6 +234,8 @@ func (evt *ExecutionVcsTracker) readFormerTemplateByVersioning(trackerContents s
 	return template(string(previousHeader), previousConfiguration.TemplateData), nil
 }
 
+// getLegacyExecutionConfigurationPath returns the configuration path recorded by
+// a legacy execution tracker file, or an empty string when there is none.
 func (evt *ExecutionVcsTracker) getLegacyExecutionConfigurationPath(trackingContents string) (string, error) {
 	result, err := matchValueByKeyInLine("configuration", trackingContents)
 	if err != nil {
@@ -236,6 +247,8 @@ func (evt *ExecutionVcsTracker) getLegacyExecutionConfigurationPath(trackingCont
 	return result[1], nil
 }
 
+// getTrackerFilePath returns the path of the execution tracker file at the
+// repository root, whether it exists or not.
 func (evt *ExecutionVcsTracker) getTrackerFilePath() (string, error) {
 	root, err := evt.Versioning.Root()
 	if err != nil {
@@ -255,6 +268,8 @@ func (evt *ExecutionVcsTracker) getTrackerFilePath() (string, error) {
 	return path, nil
 }
 
+// matchValueByKeyInLine returns the matches of the "key: value" line of
+// contents, including the full line as first element.
 func matchValueByKeyInLine(key string, contents string) ([]string, error) {
 	if regex, err := regexp.Compile(fmt.Sprintf("(?m)^%s:(.*)$", key)); err != nil {
 		return nil, fmt.Errorf("cannot parse encoded configuration: %w", err)
@@ -263,6 +278,7 @@ func matchValueByKeyInLine(key string, contents string) ([]string, error) {
 	}
 }
 
+// template builds a header template from raw file contents and its data.
 func template(contents string, data map[string]string) *HeaderTemplate {
 	return &HeaderTemplate{
 		Lines: strings.Split(contents, "\n"),

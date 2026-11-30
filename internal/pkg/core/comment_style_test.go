@@ -75,6 +75,8 @@ var _ = Describe("Comment styles", func() {
 	})
 })
 
+// namesOf returns the sorted names of the given styles, checking that every
+// style is indexed under its own name.
 func namesOf(styles map[string]CommentStyle) []string {
 	result := make([]string, len(styles))
 	i := 0
@@ -87,6 +89,8 @@ func namesOf(styles map[string]CommentStyle) []string {
 	return result
 }
 
+// sortedStylesInSchema returns the comment style names declared by the JSON
+// schema, in ascending order.
 func sortedStylesInSchema(schemaFileLocation string) []string {
 	bytes, err := os.ReadFile(schemaFileLocation)
 	Expect(err).NotTo(HaveOccurred())
@@ -96,6 +100,7 @@ func sortedStylesInSchema(schemaFileLocation string) []string {
 	return schema.SortedStyleNames()
 }
 
+// RemedySchema is the part of the JSON schema this test inspects.
 type RemedySchema struct {
 	Properties RemedyProperties `json:"properties"`
 }
@@ -108,12 +113,14 @@ type CommentStyleProperty struct {
 	Names []string `json:"enum"`
 }
 
+// SortedStyleNames returns the declared comment style names in ascending order.
 func (schema *RemedySchema) SortedStyleNames() []string {
 	result := schema.Properties.Style.Names
 	sort.Strings(result)
 	return result
 }
 
+// lowerAll lowercases every value of the given slice, in place.
 func lowerAll(catalog []string) []string {
 	for i, value := range catalog {
 		catalog[i] = strings.ToLower(value)

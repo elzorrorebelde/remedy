@@ -33,6 +33,7 @@ type Remedy struct {
 	Fs *fs.FileSystem
 }
 
+// Run updates the header of every file listed in the change set.
 func (remedy *Remedy) Run(config *ChangeSet) {
 	currentHeaderDetectionRegex := config.HeaderRegex
 	newHeaderTemplate := config.HeaderContents
@@ -41,6 +42,9 @@ func (remedy *Remedy) Run(config *ChangeSet) {
 	}
 }
 
+// UpdateFile replaces the detected header of the given file with the rendered
+// one, keeping the start year it already declared when that year is earlier than
+// the first commit of the file.
 func (remedy *Remedy) UpdateFile(change vcs.FileChange, currentHeaderDetectionRegex *regexp.Regexp, newHeaderTemplate string) {
 	path := change.Path
 	bytes, err := remedy.Fs.FileReader.Read(path)
@@ -64,6 +68,8 @@ func (remedy *Remedy) UpdateFile(change vcs.FileChange, currentHeaderDetectionRe
 	remedy.writeToFile(path, newContents)
 }
 
+// insertYears renders the header template with the copyright years computed for
+// the file.
 func insertYears(template string, change *vcs.FileChange, existingHeader string) (string, error) {
 	t, err := tpl.New("header-second-pass").Parse(template)
 	if err != nil {
@@ -88,7 +94,11 @@ func insertYears(template string, change *vcs.FileChange, existingHeader string)
 	return builder.String(), nil
 }
 
-// visible for testing
+// ComputeCopyrightYears returns the copyright year range of a file. A start year
+// found in its existing header wins over the first commit year when it is
+// earlier, since the claim may predate the versioning history.
+//
+// Visible for testing.
 func ComputeCopyrightYears(change *vcs.FileChange, existingHeader string) (int, int, error) {
 	regex := regexp.MustCompile(`(\d{4})(?:\s*-\s*(\d{4}))?`)
 	matches := regex.FindStringSubmatch(existingHeader)
@@ -109,6 +119,7 @@ func ComputeCopyrightYears(change *vcs.FileChange, existingHeader string) (int, 
 	return creationYear, creationYear, nil
 }
 
+// writeToFile truncates the file and writes the new contents.
 func (remedy *Remedy) writeToFile(path string, newContents []byte) {
 	file, err := remedy.Fs.FileWriter.Open(path, os.O_WRONLY|os.O_TRUNC, os.ModeAppend)
 	if err != nil {

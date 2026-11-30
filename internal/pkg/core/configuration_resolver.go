@@ -44,6 +44,8 @@ type ConfigurationResolver struct {
 	PathMatcher      fs.PathMatcher
 }
 
+// ResolveEagerly parses the current and previous header templates, selects the
+// files to process and returns the change set describing the run.
 func (resolver *ConfigurationResolver) ResolveEagerly(currentConfig *Configuration) (*ChangeSet, error) {
 	versionedTemplate, err := resolver.ExecutionTracker.RetrieveVersionedTemplate(currentConfig)
 	if err != nil {
@@ -67,6 +69,8 @@ func (resolver *ConfigurationResolver) ResolveEagerly(currentConfig *Configurati
 	}, nil
 }
 
+// getAffectedFiles returns the files to process: a full scan when the previous
+// execution cannot be trusted, the files changed since its revision otherwise.
 func (resolver *ConfigurationResolver) getAffectedFiles(config *Configuration, versionedTemplate *VersionedHeaderTemplate) ([]vcs.FileChange, error) {
 	versioningClient := resolver.Environment.VersioningClient
 	fileSystem := resolver.Environment.FileSystem

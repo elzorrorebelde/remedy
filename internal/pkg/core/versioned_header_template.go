@@ -24,6 +24,8 @@ type VersionedHeaderTemplate struct {
 	Revision string
 }
 
+// RequiresFullScan reports whether the previous execution cannot be trusted: it
+// either has no revision, different header lines or different data keys.
 func (t VersionedHeaderTemplate) RequiresFullScan() bool {
 	return t.Revision == "" ||
 		!helper.SliceEqual(t.Current.Lines, t.Previous.Lines) ||

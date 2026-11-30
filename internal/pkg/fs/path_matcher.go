@@ -21,14 +21,20 @@ import (
 	"github.com/mattn/go-zglob"
 )
 
+// PathMatcher selects the files remedy has to process.
 type PathMatcher interface {
+	// ScanAllFiles returns every file matching the inclusion patterns and not
+	// matching the exclusion patterns.
 	ScanAllFiles(includes []string, excludes []string, filesystem *FileSystem) ([]vcs.FileChange, error)
+	// MatchFiles filters the given changes with the inclusion and exclusion
+	// patterns.
 	MatchFiles(changes []vcs.FileChange, includes []string, excludes []string, filesystem *FileSystem) []vcs.FileChange
 }
 
-type ZglobPathMatcher struct {}
+type ZglobPathMatcher struct{}
 
-// Scans all local files based on the provided inclusion and exclusion patterns
+// ScanAllFiles returns every local file matching the inclusion patterns and not
+// matching the exclusion patterns.
 func (*ZglobPathMatcher) ScanAllFiles(includes []string, excludes []string, filesystem *FileSystem) ([]vcs.FileChange, error) {
 	result := make([]vcs.FileChange, 0)
 	for _, includePattern := range includes {
@@ -48,7 +54,8 @@ func (*ZglobPathMatcher) ScanAllFiles(includes []string, excludes []string, file
 	return result, nil
 }
 
-// Matches files based on the provided inclusion and exclusion patterns
+// MatchFiles filters the given changes with the inclusion and exclusion
+// patterns.
 func (*ZglobPathMatcher) MatchFiles(changes []vcs.FileChange, includes []string, excludes []string, filesystem *FileSystem) []vcs.FileChange {
 	result := make([]vcs.FileChange, 0)
 	for _, change := range changes {
@@ -59,14 +66,18 @@ func (*ZglobPathMatcher) MatchFiles(changes []vcs.FileChange, includes []string,
 	return result
 }
 
+// matches reports whether path is included and not excluded.
 func matches(path string, includes []string, excludes []string, filesystem *FileSystem) bool {
 	return matchesPattern(path, includes) && !isExcluded(path, excludes, filesystem)
 }
 
+// isExcluded reports whether path is missing or matches one of the exclusion
+// patterns.
 func isExcluded(path string, excludes []string, filesystem *FileSystem) bool {
 	return !filesystem.IsFile(path) || matchesPattern(path, excludes)
 }
 
+// matchesPattern reports whether path matches any of the given glob patterns.
 func matchesPattern(path string, patterns []string) bool {
 	for _, pattern := range patterns {
 		if matched, err := zglob.Match(pattern, path); err == nil && matched {

@@ -18,12 +18,16 @@ package helper
 
 import "time"
 
+// Clock tells the current time.
 type Clock interface {
+	// Now returns the current time.
 	Now() time.Time
 }
 
+// SystemClock is the clock backed by the time package.
 type SystemClock struct{}
 
+// Now returns the current time.
 func (SystemClock) Now() time.Time {
 	return time.Now()
 }

@@ -23,6 +23,8 @@ import (
 	"log"
 )
 
+// main wires the default dependencies together, loads the configuration, runs
+// remedy and tracks the execution.
 func main() {
 	log.Print("Starting...")
 
@@ -61,6 +63,8 @@ func main() {
 	log.Print("Done!")
 }
 
+// loadConfiguration parses the command-line flags, validates and loads the
+// configuration file and resolves the change set to apply.
 func loadConfiguration(configLoader *core.ConfigurationFileLoader, configResolver *core.ConfigurationResolver) (*string, *core.ChangeSet) {
 	configFile := flag.String("configuration", "remedy.json", "Path to configuration file")
 	flag.Parse()

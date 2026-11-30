@@ -196,10 +196,12 @@ saywat
 	})
 })
 
+// FakeTime is a clock frozen at the given Unix timestamp.
 type FakeTime struct {
 	timestamp int64
 }
 
+// Now returns the frozen timestamp.
 func (t FakeTime) Now() time.Time {
 	return time.Unix(t.timestamp, 0)
 }

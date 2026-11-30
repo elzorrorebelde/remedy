@@ -28,6 +28,7 @@ type FileSystem struct {
 	FileReader FileReader
 }
 
+// DefaultFileSystem returns an OS-backed filesystem.
 func DefaultFileSystem() *FileSystem {
 	return &FileSystem{
 		FileWriter: &OsFileWriter{},
@@ -35,6 +36,7 @@ func DefaultFileSystem() *FileSystem {
 	}
 }
 
+// IsFile reports whether path exists and is a regular file.
 func (fi *FileSystem) IsFile(path string) bool {
 	info, err := fi.FileReader.Stat(path)
 	if err != nil {
@@ -43,13 +45,17 @@ func (fi *FileSystem) IsFile(path string) bool {
 	return info.Mode().IsRegular()
 }
 
+// FileWriter opens and writes files.
 type FileWriter interface {
+	// Open opens path with the given flags and permissions.
 	Open(path string, mask int, permissions os.FileMode) (File, error)
+	// Write creates or truncates path with the given contents and permissions.
 	Write(path string, contents string, permissions os.FileMode) error
 }
 
 type OsFileWriter struct{}
 
+// Open opens path with the given flags and permissions.
 func (*OsFileWriter) Open(name string, mask int, permissions os.FileMode) (File, error) {
 	file, err := os.OpenFile(name, mask, permissions)
 	return &OsFile{
@@ -57,12 +63,16 @@ func (*OsFileWriter) Open(name string, mask int, permissions os.FileMode) (File,
 	}, err
 }
 
+// Write creates or truncates path with the given contents and permissions.
 func (*OsFileWriter) Write(path string, contents string, permissions os.FileMode) error {
 	return os.WriteFile(path, []byte(contents), permissions)
 }
 
+// File is an open file.
 type File interface {
+	// Write writes the given bytes to the file.
 	Write([]byte) error
+	// Close closes the file.
 	Close() error
 }
 
@@ -70,33 +80,44 @@ type OsFile struct {
 	File *os.File
 }
 
+// Write writes contents to the underlying file.
 func (of *OsFile) Write(contents []byte) error {
 	_, err := of.File.Write(contents)
 	return err
 }
 
+// Close closes the underlying file.
 func (of *OsFile) Close() error {
 	return of.File.Close()
 }
 
+// FileReader reads files and their metadata.
 type FileReader interface {
 	http.FileSystem
+	// Read returns the contents of path.
 	Read(path string) ([]byte, error)
+	// Stat returns the file information of path.
 	Stat(path string) (os.FileInfo, error)
 }
 
 type OsFileReader struct{}
 
+// Read returns the contents of path.
 func (*OsFileReader) Read(path string) ([]byte, error) {
 	return os.ReadFile(path)
 }
+
+// Stat returns the file information of path.
 func (*OsFileReader) Stat(path string) (os.FileInfo, error) {
 	return os.Stat(path)
 }
+
+// Open opens path as an http.File.
 func (*OsFileReader) Open(name string) (http.File, error) {
 	return os.Open(name)
 }
 
+// UnsafeClose closes the file and exits the program when it fails.
 func UnsafeClose(file File) {
 	err := file.Close()
 	if err != nil {
@@ -104,17 +125,28 @@ func UnsafeClose(file File) {
 	}
 }
 
-
-// test utility
+// FakeFileInfo is a test implementation of os.FileInfo exposing only the file
+// mode.
 type FakeFileInfo struct {
 	FileMode os.FileMode
 }
 
-func (*FakeFileInfo) Name() string       { panic("not implemented") }
-func (*FakeFileInfo) Size() int64        { panic("not implemented") }
+// Name always panics: it is not implemented.
+func (*FakeFileInfo) Name() string { panic("not implemented") }
+
+// Size always panics: it is not implemented.
+func (*FakeFileInfo) Size() int64 { panic("not implemented") }
+
+// ModTime always panics: it is not implemented.
 func (*FakeFileInfo) ModTime() time.Time { panic("not implemented") }
-func (*FakeFileInfo) IsDir() bool        { panic("not implemented") }
-func (*FakeFileInfo) Sys() interface{}   { panic("not implemented") }
+
+// IsDir always panics: it is not implemented.
+func (*FakeFileInfo) IsDir() bool { panic("not implemented") }
+
+// Sys always panics: it is not implemented.
+func (*FakeFileInfo) Sys() interface{} { panic("not implemented") }
+
+// Mode returns the file mode this fake was built with.
 func (ffi *FakeFileInfo) Mode() os.FileMode {
 	return ffi.FileMode
 }

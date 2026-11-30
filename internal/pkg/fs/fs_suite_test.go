@@ -23,6 +23,7 @@ import (
 	. "github.com/onsi/gomega"
 )
 
+// TestCore runs the Ginkgo suite of the filesystem package.
 func TestCore(t *testing.T) {
 	RegisterFailHandler(Fail)
 	RunSpecs(t, "Filesystem Suite")

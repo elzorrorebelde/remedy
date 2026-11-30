@@ -12,6 +12,8 @@ type JsonSchemaLoader interface {
 
 type JsonSchemaFileLoader struct{}
 
+// Load downloads and parses the JSON schema. It returns nil when the schema
+// cannot be loaded, so that configuration validation is skipped.
 func (*JsonSchemaFileLoader) Load(schemaLocation string) *json_schema.Schema {
 	schema, err := json_schema.NewSchema(json_schema.NewReferenceLoader(schemaLocation))
 	if err != nil {

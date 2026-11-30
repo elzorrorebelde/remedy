@@ -24,9 +24,15 @@ import (
 	"time"
 )
 
+// VersioningClient tells which files changed and when they were created and last
+// edited.
 type VersioningClient interface {
+	// GetChanges returns the files changed since revision, committed or not.
 	GetChanges(revision string) ([]FileChange, error)
+	// AddMetadata fills the creation and last edition years of every change from
+	// the file history.
 	AddMetadata(changes []FileChange, clock helper.Clock) ([]FileChange, error)
+	// GetClient returns the underlying version control client.
 	GetClient() Vcs
 }
 
@@ -50,6 +56,7 @@ const (
 	duplicatedCopiedContents  = "C100"
 )
 
+// GetChanges returns the files changed since revision, committed or not.
 func (client *Client) GetChanges(revision string) ([]FileChange, error) {
 	vcs := client.Vcs
 	committedChanges, err := GetCommittedChanges(vcs, revision)
@@ -63,6 +70,8 @@ func (client *Client) GetChanges(revision string) ([]FileChange, error) {
 	return merge(committedChanges, uncommittedChanges), nil
 }
 
+// AddMetadata fills the creation and last edition years of every change from the
+// file history.
 func (client *Client) AddMetadata(changes []FileChange, clock helper.Clock) ([]FileChange, error) {
 	for i, change := range changes {
 		history, err := GetFileHistory(client.Vcs, change.Path, clock)
@@ -76,10 +85,13 @@ func (client *Client) AddMetadata(changes []FileChange, clock helper.Clock) ([]F
 	return changes, nil
 }
 
+// GetClient returns the underlying version control client.
 func (client *Client) GetClient() Vcs {
 	return client.Vcs
 }
 
+// GetCommittedChanges returns the files changed between revision and HEAD,
+// skipping deletions and following renames.
 func GetCommittedChanges(vcs Vcs, revision string) ([]FileChange, error) {
 	revisions := fmt.Sprintf("%s..HEAD", revision)
 	output, err := vcs.Diff("--name-status", revisions)
@@ -110,6 +122,8 @@ func GetCommittedChanges(vcs Vcs, revision string) ([]FileChange, error) {
 	return result, nil
 }
 
+// GetUncommittedChanges returns the files reported by the version control
+// status, skipping deletions.
 func GetUncommittedChanges(vcs Vcs) ([]FileChange, error) {
 	output, err := vcs.Status("--porcelain")
 	if err != nil {
@@ -135,6 +149,8 @@ func GetUncommittedChanges(vcs Vcs) ([]FileChange, error) {
 	return result, nil
 }
 
+// GetFileHistory returns the creation and last edition years of file according
+// to its commit history, defaulting both to the current year.
 func GetFileHistory(vcs Vcs, file string, clock helper.Clock) (*FileHistory, error) {
 	output, err := vcs.Log("--follow", "--name-status", "--format=%at", "--", file)
 	if err != nil {
@@ -160,6 +176,8 @@ func GetFileHistory(vcs Vcs, file string, clock helper.Clock) (*FileHistory, err
 	return &history, nil
 }
 
+// getCommitTimestamps extracts the commit timestamps of file from a
+// "--format=%at --name-status" log output.
 func getCommitTimestamps(file string, log string) ([]int64, error) {
 	var result []int64
 	lines := strings.Split(strings.ReplaceAll(log, "\n\n", "\n"), "\n")
@@ -180,6 +198,7 @@ func getCommitTimestamps(file string, log string) ([]int64, error) {
 	return result, nil
 }
 
+// merge returns the union of both change lists, without duplicates.
 func merge(changes []FileChange, changes2 []FileChange) []FileChange {
 	set := make(map[FileChange]struct{}, len(changes))
 	for _, change := range changes {
@@ -194,6 +213,7 @@ func merge(changes []FileChange, changes2 []FileChange) []FileChange {
 	return keys(set)
 }
 
+// keys returns the given change set as a slice.
 func keys(set map[FileChange]struct{}) []FileChange {
 	i := 0
 	result := make([]FileChange, len(set))

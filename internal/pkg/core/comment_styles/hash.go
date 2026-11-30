@@ -16,17 +16,25 @@
 
 package styles
 
+// Hash writes shell and Python style line comments.
 type Hash struct{}
 
+// GetName returns the name the style is registered under.
 func (Hash) GetName() string {
 	return "Hash"
 }
+
+// GetOpeningString returns an empty string: this style has no block opening.
 func (Hash) GetOpeningString() string {
 	return ""
 }
+
+// GetString returns the symbol prepended to every header line.
 func (Hash) GetString() string {
 	return "# "
 }
+
+// GetClosingString returns an empty string: this style has no block closing.
 func (Hash) GetClosingString() string {
 	return ""
 }

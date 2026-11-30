@@ -16,18 +16,26 @@
 
 package styles
 
+// DashDash writes SQL style line comments.
 type DashDash struct {
 }
 
+// GetName returns the name the style is registered under.
 func (DashDash) GetName() string {
 	return "DashDash"
 }
+
+// GetOpeningString returns an empty string: this style has no block opening.
 func (DashDash) GetOpeningString() string {
 	return ""
 }
+
+// GetString returns the symbol prepended to every header line.
 func (DashDash) GetString() string {
 	return "-- "
 }
+
+// GetClosingString returns an empty string: this style has no block closing.
 func (DashDash) GetClosingString() string {
 	return ""
 }

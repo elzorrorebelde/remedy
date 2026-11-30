@@ -255,8 +255,11 @@ var _ = Describe("Configuration loader", func() {
 
 })
 
+// LocalSchemaLoader loads the JSON schema from a local file.
 type LocalSchemaLoader struct{}
 
+// Load loads the JSON schema at schemaLocation and panics when it cannot be
+// parsed.
 func (*LocalSchemaLoader) Load(schemaLocation string) *json.Schema {
 	schema, err := json.NewSchema(json.NewReferenceLoader(schemaLocation))
 	if err != nil {

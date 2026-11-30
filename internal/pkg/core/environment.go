@@ -6,6 +6,8 @@ import (
 	"github.com/elzorrorebelde/remedy/internal/pkg/vcs"
 )
 
+// DefaultEnvironment returns the production dependencies: git, the OS
+// filesystem, the system clock and the published JSON schema.
 func DefaultEnvironment() *Environment {
 	return &Environment{
 		VersioningClient: &vcs.Client{
@@ -17,6 +19,7 @@ func DefaultEnvironment() *Environment {
 	}
 }
 
+// Environment holds the dependencies remedy relies on.
 type Environment struct {
 	VersioningClient vcs.VersioningClient
 	FileSystem       *fs.FileSystem

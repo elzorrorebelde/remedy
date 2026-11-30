@@ -16,18 +16,26 @@
 
 package styles
 
+// SemiColon writes Lisp style line comments.
 type SemiColon struct {
 }
 
+// GetName returns the name the style is registered under.
 func (SemiColon) GetName() string {
 	return "SemiColon"
 }
+
+// GetOpeningString returns an empty string: this style has no block opening.
 func (SemiColon) GetOpeningString() string {
 	return ""
 }
+
+// GetString returns the symbol prepended to every header line.
 func (SemiColon) GetString() string {
 	return "; "
 }
+
+// GetClosingString returns an empty string: this style has no block closing.
 func (SemiColon) GetClosingString() string {
 	return ""
 }

@@ -26,9 +26,14 @@ import (
 	json_schema "github.com/xeipuuv/gojsonschema"
 )
 
+// ConfigurationLoader loads remedy configurations.
 type ConfigurationLoader interface {
+	// ValidateAndLoad reads the configuration file, validates it against the
+	// JSON schema when one is available and normalizes the comment style name.
 	ValidateAndLoad(path string) (*Configuration, error)
+	// LoadFile reads and decodes the configuration file at path.
 	LoadFile(path string) (*Configuration, error)
+	// LoadBytes decodes a JSON configuration payload.
 	LoadBytes(bytes []byte) (*Configuration, error)
 }
 
@@ -38,6 +43,8 @@ type ConfigurationFileLoader struct {
 	SchemaLoader   JsonSchemaLoader
 }
 
+// ValidateAndLoad reads the configuration file, validates it against the JSON
+// schema when one is available and normalizes the comment style name.
 func (loader *ConfigurationFileLoader) ValidateAndLoad(path string) (*Configuration, error) {
 	schema := loader.SchemaLoader.Load(loader.SchemaLocation)
 	configuration, err := loader.LoadFile(path)
@@ -65,6 +72,7 @@ func (loader *ConfigurationFileLoader) ValidateAndLoad(path string) (*Configurat
 	return configuration, nil
 }
 
+// LoadFile reads and decodes the configuration file at path.
 func (loader *ConfigurationFileLoader) LoadFile(path string) (*Configuration, error) {
 	configurationPayload, err := loader.Reader.Read(path)
 	if err != nil {
@@ -73,6 +81,7 @@ func (loader *ConfigurationFileLoader) LoadFile(path string) (*Configuration, er
 	return loader.LoadBytes(configurationPayload)
 }
 
+// LoadBytes decodes a JSON configuration payload.
 func (loader *ConfigurationFileLoader) LoadBytes(configurationPayload []byte) (*Configuration, error) {
 	result := Configuration{}
 	err := json.Unmarshal(configurationPayload, &result)
@@ -82,6 +91,7 @@ func (loader *ConfigurationFileLoader) LoadBytes(configurationPayload []byte) (*
 	return &result, nil
 }
 
+// report joins the schema validation errors into a single error.
 func report(errs []json_schema.ResultError) error {
 	var err error
 	for _, validationError := range errs {
@@ -93,6 +103,8 @@ func report(errs []json_schema.ResultError) error {
 	return err
 }
 
+// description explains a validation error, calling out the reserved data
+// parameters by name.
 func description(field interface{}, validationError json_schema.ResultError) string {
 	for _, name := range []string{"Year", "YearRange", "StartYear", "EndYear"} {
 		if field == fmt.Sprintf("data.%s", name) {

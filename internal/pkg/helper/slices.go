@@ -16,10 +16,13 @@
 
 package helper
 
+// PrependString returns a new slice with head inserted before tail.
 func PrependString(head string, tail []string) []string {
 	return append([]string{head}, tail...)
 }
 
+// SliceEqual reports whether both slices hold the same strings in the same
+// order.
 func SliceEqual(a, b []string) bool {
 	if (a == nil) != (b == nil) {
 		return false

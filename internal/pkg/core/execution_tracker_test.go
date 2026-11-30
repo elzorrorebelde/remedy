@@ -619,12 +619,15 @@ encoded_header:%s
 	})
 })
 
+// base64Encode returns the standard base64 encoding of contents.
 func base64Encode(contents string) string {
 	return base64.StdEncoding.EncodeToString([]byte(contents))
 }
 
+// FixedClock is a clock frozen at a fixed instant.
 type FixedClock struct{}
 
+// Now returns a fixed instant.
 func (*FixedClock) Now() time.Time {
 	return time.Unix(42, 42)
 }

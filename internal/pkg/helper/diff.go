@@ -17,24 +17,45 @@
 package helper
 
 import (
-	"fmt"
+	"os"
 	"os/exec"
+	"path/filepath"
+	"strings"
 )
 
+// Diff returns the diff between two strings, as produced by the system "diff"
+// command. Backslash escapes are expanded as "echo -e" would do.
 func Diff(str1, str2 string) (string, error) {
-	cmd := exec.Command(
-		"bash", "-c",
-		fmt.Sprintf(`diff <(echo -e '%s') <(echo -e '%s')`, str1, str2))
-	bytes, err := cmd.Output()
-	result := string(bytes)
+	directory, err := os.MkdirTemp("", "remedy-diff-")
 	if err != nil {
-		switch err.(type) {
-		case *exec.ExitError:
-			return result, nil
-		default:
-			return "", nil
+		return "", err
+	}
+	defer os.RemoveAll(directory)
+
+	paths := make([]string, 2)
+	for i, contents := range []string{str1, str2} {
+		paths[i] = filepath.Join(directory, []string{"left", "right"}[i])
+		if err := os.WriteFile(paths[i], []byte(expandEscapes(contents)), 0600); err != nil {
+			return "", err
 		}
 	}
-	return result, nil
+
+	output, err := exec.Command("diff", paths[0], paths[1]).Output()
+	if err != nil {
+		// diff exits with status 1 when the inputs differ, which is not an error
+		if _, isExitError := err.(*exec.ExitError); !isExitError {
+			return "", err
+		}
+	}
+	return string(output), nil
 }
 
+// expandEscapes expands the backslash escapes that "echo -e" understands.
+func expandEscapes(contents string) string {
+	return strings.NewReplacer(
+		`\n`, "\n",
+		`\t`, "\t",
+		`\r`, "\r",
+		`\\`, `\`,
+	).Replace(contents)
+}

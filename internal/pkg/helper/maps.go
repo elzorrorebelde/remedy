@@ -18,7 +18,7 @@ package helper
 
 import "sort"
 
-// extracts string keys in ascending order
+// Keys returns the keys of m in ascending order.
 func Keys(m map[string]string) []string {
 	result := make([]string, len(m))
 	i := 0

@@ -16,17 +16,25 @@
 
 package styles
 
+// Xml writes XML block comments.
 type Xml struct{}
 
+// GetName returns the name the style is registered under.
 func (Xml) GetName() string {
 	return "XML"
 }
+
+// GetOpeningString returns the block comment opening symbol.
 func (Xml) GetOpeningString() string {
 	return "<!--"
 }
+
+// GetString returns an empty string: XML comments need no line prefix.
 func (Xml) GetString() string {
 	return ""
 }
+
+// GetClosingString returns the block comment closing symbol.
 func (Xml) GetClosingString() string {
 	return "-->"
 }
