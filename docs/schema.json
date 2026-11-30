@@ -41,27 +41,24 @@
       }
     },
     "owners": {
-      "description": "People that has own the project",
       "type": "array",
+      "description": "People that has own the project",
       "items": {
-	"type": "object",
-	"minProperties": 1,
-	"maxProperties": 1,
-	"additionalProperties": {
-	  "type": "object",
-	  "additionalProperties": false,
-	  "minProperties": 1,
-	  "properties": {
-	    "since": {
-	      "type": "string",
-	      "pattern": "^[0-9a-f]{7,40}$"
-	    },
-	    "until": {
-	      "type": "string",
-	      "pattern": "^[0-9a-f]{7,40}$"
-	    }
-	  }
-	}
+        "type": "object",
+        "properties": {
+          "identifier": {
+            "type": "string",
+            "description": "String that identifies the owner"
+          },
+          "since": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{7,40}$"
+          }
+        },
+        "required": [
+          "identifier",
+          "since"
+        ]
       }
     },
     "data": {
@@ -84,16 +81,17 @@
           "$comment": "EndYear is a reserved property and cannot be used",
           "not": {}
         },
-	"Owners": {
-	  "$comment": "Copyright with year range for each previous/actual owner of the project",
-	  "not": {}
-	}
+        "Owners": {
+          "$comment": "Copyright with year range for each previous/actual owner of the project",
+          "not": {}
+        }
       }
     }
   },
   "required": [
     "headerFile",
     "style",
-    "includes"
+    "includes",
+    "owners"
   ]
 }
