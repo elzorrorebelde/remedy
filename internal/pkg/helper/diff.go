@@ -60,17 +60,9 @@ func Diff(str1, str2 string) (string, error) {
 		for _, a := range gh.Above {
 			switch a.Op {
 			case diff.Delete:
-				fmt.Fprintf(&builder, "<")
-				if a.X != "" {
-					fmt.Fprintf(&builder, " ")
-				}
-				fmt.Fprintf(&builder, "%s\n", a.X)
+				fmt.Fprintf(&builder, "< %s\n", a.X)
 			case diff.Insert:
-				fmt.Fprintf(&builder, ">")
-				if a.Y != "" {
-					fmt.Fprintf(&builder, " ")
-				}
-				fmt.Fprintf(&builder, "%s\n", a.Y)
+				fmt.Fprintf(&builder, "> %s\n", a.Y)
 			}
 		}
 		if builder.Len() > 0 {
@@ -79,17 +71,9 @@ func Diff(str1, str2 string) (string, error) {
 		for _, a := range gh.Bellow {
 			switch a.Op {
 			case diff.Delete:
-				fmt.Fprintf(&builder, "<")
-				if a.X != "" {
-					fmt.Fprintf(&builder, " ")
-				}
-				fmt.Fprintf(&builder, "%s\n", a.X)
+				fmt.Fprintf(&builder, "< %s\n", a.X)
 			case diff.Insert:
-				fmt.Fprintf(&builder, ">")
-				if a.Y != "" {
-					fmt.Fprintf(&builder, " ")
-				}
-				fmt.Fprintf(&builder, "%s\n", a.Y)
+				fmt.Fprintf(&builder, "> %s\n", a.Y)
 			}
 		}
 	}
@@ -108,37 +92,14 @@ func groupDiff(h diff.Hunk[string]) diffGroup {
 	var diffg diffGroup
 
 	for _, edit := range h.Edits {
-		if edit.Op == diff.Match {
-			continue
-		}
-
-		if edit.X != "" {
-			if len(diffg.AboveRange) == 0 || len(diffg.AboveRange) == 1 {
-				diffg.AboveRange = append(diffg.AboveRange, edit.PosX)
-			} else {
-				diffg.AboveRange[1] = edit.PosX
-			}
+		switch edit.Op {
+		case diff.Delete:
+			diffg.AboveRange = grow(diffg.AboveRange, edit.PosX)
 			diffg.Above = append(diffg.Above, edit)
-		}
-
-		if edit.Y != "" {
-			if len(diffg.BellowRange) == 0 || len(diffg.BellowRange) == 1 {
-				diffg.BellowRange = append(diffg.BellowRange, edit.PosY)
-			} else {
-				diffg.BellowRange[1] = edit.PosY
-			}
+		case diff.Insert:
+			diffg.BellowRange = grow(diffg.BellowRange, edit.PosY)
 			diffg.Bellow = append(diffg.Bellow, edit)
 		}
-	}
-
-	if len(diffg.Above) == 0 {
-		diffg.Above = append(diffg.Above, diff.Edit[string]{
-			Op:   diff.Delete,
-			PosX: 0,
-			PosY: -1,
-			X:    "",
-		})
-		diffg.AboveRange = []int{0}
 	}
 
 	return diffg
@@ -152,4 +113,13 @@ func groupRange(r []int) string {
 	}
 
 	return ""
+}
+
+func grow(l []int, d int) []int {
+	if len(l) == 2 {
+		l[1] = d
+		return l
+	}
+
+	return append(l, d)
 }
