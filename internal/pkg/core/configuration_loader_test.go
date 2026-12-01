@@ -51,7 +51,7 @@ var _ = Describe("Configuration loader", func() {
 
 	It("accepts and loads minimal valid configuration", func() {
 		fileReader.On("Read", configurationUri).
-			Return([]byte(`{"headerFile": "some-file.txt", "style": "slashstar", "includes": ["**/*.go"]}`), nil)
+			Return([]byte(`{"headerFile": "some-file.txt", "style": "slashstar", "includes": ["**/*.go"], "owners": [{"identifier": "John Doe", "since": "123abcd"}]}`), nil)
 
 		configuration, validationError := loader.ValidateAndLoad(configurationUri)
 
@@ -60,13 +60,17 @@ var _ = Describe("Configuration loader", func() {
 			HeaderFile:   "some-file.txt",
 			CommentStyle: "slashstar",
 			Includes:     []string{"**/*.go"},
-			Path:         &configurationUri,
+			Owners: []core.Owner{{
+				Identifier: "John Doe",
+				Since:      "123abcd",
+			}},
+			Path: &configurationUri,
 		}))
 	})
 
 	It("accepts and loads valid configuration with // comment style", func() {
 		fileReader.On("Read", configurationUri).
-			Return([]byte(`{"headerFile": "some-file.txt", "style": "slashslash", "includes": ["**/*.go"], "data": {"FooBar": "true"}}`), nil)
+			Return([]byte(`{"headerFile": "some-file.txt", "style": "slashslash", "includes": ["**/*.go"], "owners": [{"identifier": "John Doe", "since": "123abcd"}], "data": {"FooBar": "true"}}`), nil)
 
 		configuration, validationError := loader.ValidateAndLoad(configurationUri)
 
@@ -75,6 +79,10 @@ var _ = Describe("Configuration loader", func() {
 			HeaderFile:   "some-file.txt",
 			CommentStyle: "slashslash",
 			Includes:     []string{"**/*.go"},
+			Owners: []core.Owner{{
+				Identifier: "John Doe",
+				Since:      "123abcd",
+			}},
 			Path:         &configurationUri,
 			TemplateData: map[string]string{"FooBar": "true"},
 		}))
@@ -82,7 +90,7 @@ var _ = Describe("Configuration loader", func() {
 
 	It("accepts and loads valid configuration with -- comment style", func() {
 		fileReader.On("Read", configurationUri).
-			Return([]byte(`{"headerFile": "some-file.txt", "style": "dashdash", "includes": ["**/*.go"]}`), nil)
+			Return([]byte(`{"headerFile": "some-file.txt", "style": "dashdash", "includes": ["**/*.go"], "owners": [{"identifier": "John Doe", "since": "123abcd"}]}`), nil)
 
 		configuration, validationError := loader.ValidateAndLoad(configurationUri)
 
@@ -91,13 +99,17 @@ var _ = Describe("Configuration loader", func() {
 			HeaderFile:   "some-file.txt",
 			CommentStyle: "dashdash",
 			Includes:     []string{"**/*.go"},
-			Path:         &configurationUri,
+			Owners: []core.Owner{{
+				Identifier: "John Doe",
+				Since:      "123abcd",
+			}},
+			Path: &configurationUri,
 		}))
 	})
 
 	It("accepts and loads valid configuration with ; comment style", func() {
 		fileReader.On("Read", configurationUri).
-			Return([]byte(`{"headerFile": "some-file.txt", "style": "semicolon", "includes": ["**/*.go"]}`), nil)
+			Return([]byte(`{"headerFile": "some-file.txt", "style": "semicolon", "includes": ["**/*.go"], "owners": [{"identifier": "John Doe", "since": "123abcd"}]}`), nil)
 
 		configuration, validationError := loader.ValidateAndLoad(configurationUri)
 
@@ -106,13 +118,17 @@ var _ = Describe("Configuration loader", func() {
 			HeaderFile:   "some-file.txt",
 			CommentStyle: "semicolon",
 			Includes:     []string{"**/*.go"},
-			Path:         &configurationUri,
+			Owners: []core.Owner{{
+				Identifier: "John Doe",
+				Since:      "123abcd",
+			}},
+			Path: &configurationUri,
 		}))
 	})
 
 	It("accepts and loads valid configuration with # comment style", func() {
 		fileReader.On("Read", configurationUri).
-			Return([]byte(`{"headerFile": "some-file.txt", "style": "hash", "includes": ["**/*.go"]}`), nil)
+			Return([]byte(`{"headerFile": "some-file.txt", "style": "hash", "includes": ["**/*.go"], "owners": [{"identifier": "John Doe", "since": "123abcd"}]}`), nil)
 
 		configuration, validationError := loader.ValidateAndLoad(configurationUri)
 
@@ -121,13 +137,17 @@ var _ = Describe("Configuration loader", func() {
 			HeaderFile:   "some-file.txt",
 			CommentStyle: "hash",
 			Includes:     []string{"**/*.go"},
-			Path:         &configurationUri,
+			Owners: []core.Owner{{
+				Identifier: "John Doe",
+				Since:      "123abcd",
+			}},
+			Path: &configurationUri,
 		}))
 	})
 
 	It("accepts and loads valid configuration with REM comment style", func() {
 		fileReader.On("Read", configurationUri).
-			Return([]byte(`{"headerFile": "some-file.txt", "style": "rem", "includes": ["**/*.go"]}`), nil)
+			Return([]byte(`{"headerFile": "some-file.txt", "style": "rem", "includes": ["**/*.go"], "owners": [{"identifier": "John Doe", "since": "123abcd"}]}`), nil)
 
 		configuration, validationError := loader.ValidateAndLoad(configurationUri)
 
@@ -136,13 +156,17 @@ var _ = Describe("Configuration loader", func() {
 			HeaderFile:   "some-file.txt",
 			CommentStyle: "rem",
 			Includes:     []string{"**/*.go"},
-			Path:         &configurationUri,
+			Owners: []core.Owner{{
+				Identifier: "John Doe",
+				Since:      "123abcd",
+			}},
+			Path: &configurationUri,
 		}))
 	})
 
 	It("accepts and loads valid configuration with /** comment style", func() {
 		fileReader.On("Read", configurationUri).
-			Return([]byte(`{"headerFile": "some-file.txt", "style": "slashstarstar", "includes": ["**/*.go"]}`), nil)
+			Return([]byte(`{"headerFile": "some-file.txt", "style": "slashstarstar", "includes": ["**/*.go"], "owners": [{"identifier": "John Doe", "since": "123abcd"}]}`), nil)
 
 		configuration, validationError := loader.ValidateAndLoad(configurationUri)
 
@@ -151,13 +175,17 @@ var _ = Describe("Configuration loader", func() {
 			HeaderFile:   "some-file.txt",
 			CommentStyle: "slashstarstar",
 			Includes:     []string{"**/*.go"},
-			Path:         &configurationUri,
+			Owners: []core.Owner{{
+				Identifier: "John Doe",
+				Since:      "123abcd",
+			}},
+			Path: &configurationUri,
 		}))
 	})
 
 	It("accepts and loads comment style names in a case-insensitive way", func() {
 		fileReader.On("Read", configurationUri).
-			Return([]byte(`{"headerFile": "some-file.txt", "style": "slAshStarStaR", "includes": ["**/*.go"]}`), nil)
+			Return([]byte(`{"headerFile": "some-file.txt", "style": "slAshStarStaR", "includes": ["**/*.go"], "owners": [{"identifier": "John Doe", "since": "123abcd"}]}`), nil)
 
 		configuration, validationError := loader.ValidateAndLoad(configurationUri)
 
@@ -166,13 +194,17 @@ var _ = Describe("Configuration loader", func() {
 			HeaderFile:   "some-file.txt",
 			CommentStyle: "slashstarstar",
 			Includes:     []string{"**/*.go"},
-			Path:         &configurationUri,
+			Owners: []core.Owner{{
+				Identifier: "John Doe",
+				Since:      "123abcd",
+			}},
+			Path: &configurationUri,
 		}))
 	})
 
 	It("rejects configuration with missing header file", func() {
 		fileReader.On("Read", configurationUri).
-			Return([]byte(`{"style": "SlashStar", "includes": ["**/*.go"]}`), nil)
+			Return([]byte(`{"style": "SlashStar", "includes": ["**/*.go"], "owners": [{"identifier": "John Doe", "since": "123abcd"}]}`), nil)
 
 		_, validationError := loader.ValidateAndLoad(configurationUri)
 
@@ -182,7 +214,7 @@ var _ = Describe("Configuration loader", func() {
 
 	It("rejects configuration with missing comment style", func() {
 		fileReader.On("Read", configurationUri).
-			Return([]byte(`{"headerFile": "some-header.txt", "includes": ["**/*.go"]}`), nil)
+			Return([]byte(`{"headerFile": "some-header.txt", "includes": ["**/*.go"], "owners": [{"identifier": "John Doe", "since": "123abcd"}]}`), nil)
 
 		_, validationError := loader.ValidateAndLoad(configurationUri)
 
@@ -192,7 +224,7 @@ var _ = Describe("Configuration loader", func() {
 
 	It("rejects configuration with invalid comment style", func() {
 		fileReader.On("Read", configurationUri).
-			Return([]byte(`{"headerFile": "some-header.txt", "style": "invalid", includes": ["**/*.go"]}`), nil)
+			Return([]byte(`{"headerFile": "some-header.txt", "style": "invalid", includes": ["**/*.go"], "owners": [{"identifier": "John Doe", "since": "123abcd"}]}`), nil)
 
 		_, validationError := loader.ValidateAndLoad(configurationUri)
 
@@ -201,7 +233,7 @@ var _ = Describe("Configuration loader", func() {
 
 	It("rejects configuration with empty includes", func() {
 		fileReader.On("Read", configurationUri).
-			Return([]byte(`{"headerFile": "some-header.txt", "style": "SlashStar", "includes": []}`), nil)
+			Return([]byte(`{"headerFile": "some-header.txt", "style": "SlashStar", "includes": [], "owners": [{"identifier": "John Doe", "since": "123abcd"}]}`), nil)
 
 		_, validationError := loader.ValidateAndLoad(configurationUri)
 
@@ -210,16 +242,34 @@ var _ = Describe("Configuration loader", func() {
 
 	It("rejects configuration with empty includes", func() {
 		fileReader.On("Read", configurationUri).
-			Return([]byte(`{"headerFile": "some-header.txt", "style": "SlashSlash", "includes": []}`), nil)
+			Return([]byte(`{"headerFile": "some-header.txt", "style": "SlashSlash", "includes": [], "owners": [{"identifier": "John Doe", "since": "123abcd"}]}`), nil)
 
 		_, validationError := loader.ValidateAndLoad(configurationUri)
 
 		Expect(validationError.Error()).To(HaveSuffix("Array must have at least 1 items"))
 	})
 
+	It("rejects configuration with missing owners", func() {
+		fileReader.On("Read", configurationUri).
+			Return([]byte(`{"headerFile": "some-header.txt", "style": "SlashSlash", "includes": ["*.go"]}`), nil)
+
+		_, validationError := loader.ValidateAndLoad(configurationUri)
+
+		Expect(validationError.Error()).To(Equal("error with field 'owners': Invalid type. Expected: array, given: null"))
+	})
+
+	It("rejects configuration with empty owners", func() {
+		fileReader.On("Read", configurationUri).
+			Return([]byte(`{"headerFile": "some-header.txt", "style": "SlashSlash", "includes": ["*.go"], "owners": []}`), nil)
+
+		_, validationError := loader.ValidateAndLoad(configurationUri)
+
+		Expect(validationError.Error()).To(Equal("error with field 'owners': Array must have at least 1 items"))
+	})
+
 	It("rejects configuration with reserved year parameter", func() {
 		fileReader.On("Read", configurationUri).
-			Return([]byte(`{"headerFile": "some-header.txt", "style": "SlashSlash", "includes": ["**/*.*"], "data": {"Year": "2019"}}`), nil)
+			Return([]byte(`{"headerFile": "some-header.txt", "style": "SlashSlash", "includes": ["**/*.*"], "owners": [{"identifier": "John Doe", "since": "123abcd"}], "data": {"Year": "2019"}}`), nil)
 
 		_, validationError := loader.ValidateAndLoad(configurationUri)
 
@@ -228,7 +278,7 @@ var _ = Describe("Configuration loader", func() {
 
 	It("rejects configuration with reserved year range parameter", func() {
 		fileReader.On("Read", configurationUri).
-			Return([]byte(`{"headerFile": "some-header.txt", "style": "SlashSlash", "includes": ["**/*.*"], "data": {"YearRange": "2019"}}`), nil)
+			Return([]byte(`{"headerFile": "some-header.txt", "style": "SlashSlash", "includes": ["**/*.*"], "owners": [{"identifier": "John Doe", "since": "123abcd"}], "data": {"YearRange": "2019"}}`), nil)
 
 		_, validationError := loader.ValidateAndLoad(configurationUri)
 
@@ -237,7 +287,7 @@ var _ = Describe("Configuration loader", func() {
 
 	It("rejects configuration with reserved start year parameter", func() {
 		fileReader.On("Read", configurationUri).
-			Return([]byte(`{"headerFile": "some-header.txt", "style": "SlashSlash", "includes": ["**/*.*"], "data": {"StartYear": "2019"}}`), nil)
+			Return([]byte(`{"headerFile": "some-header.txt", "style": "SlashSlash", "includes": ["**/*.*"], "owners": [{"identifier": "John Doe", "since": "123abcd"}], "data": {"StartYear": "2019"}}`), nil)
 
 		_, validationError := loader.ValidateAndLoad(configurationUri)
 
@@ -246,7 +296,16 @@ var _ = Describe("Configuration loader", func() {
 
 	It("rejects configuration with reserved end year parameter", func() {
 		fileReader.On("Read", configurationUri).
-			Return([]byte(`{"headerFile": "some-header.txt", "style": "SlashSlash", "includes": ["**/*.*"], "data": {"EndYear": "2019"}}`), nil)
+			Return([]byte(`{"headerFile": "some-header.txt", "style": "SlashSlash", "includes": ["**/*.*"], "owners": [{"identifier": "John Doe", "since": "123abcd"}], "data": {"EndYear": "2019"}}`), nil)
+
+		_, validationError := loader.ValidateAndLoad(configurationUri)
+
+		Expect(validationError.Error()).To(HaveSuffix("EndYear is a reserved data parameter and cannot be used"))
+	})
+
+	It("rejects configuration with reserved owners parameter", func() {
+		fileReader.On("Read", configurationUri).
+			Return([]byte(`{"headerFile": "some-header.txt", "style": "SlashSlash", "includes": ["**/*.*"], "owners": [{"identifier": "John Doe", "since": "123abcd"}], "data": {"owners": [{"identifier": "John Doe", "YearStart": "2019", "YearEnd": "2022"}]}}`), nil)
 
 		_, validationError := loader.ValidateAndLoad(configurationUri)
 

@@ -59,7 +59,8 @@
           "identifier",
           "since"
         ]
-      }
+      },
+      "minItems": 1
     },
     "data": {
       "description": "Template parameters referenced in `headerFile` as `{{.NameOfParameter}}`",
