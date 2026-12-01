@@ -41,4 +41,28 @@ var _ = Describe("Diff", func() {
 		Expect(err).To(BeNil())
 		Expect(result).To(Equal(""))
 	})
+
+	It("is okay if X is empty and Y inserts a string", func() {
+		result, err := Diff(`""`, `"foo"`)
+
+		Expect(err).To(BeNil())
+		Expect(result).To(Equal(`1c1
+<
+---
+> foo
+`))
+	})
+
+	It("display a range correctly", func() {
+		result, err := Diff(`""`, `"foo\nbar\nbaz"`)
+
+		Expect(err).To(BeNil())
+		Expect(result).To(Equal(`1c1,3
+<
+---
+> foo
+> bar
+> baz
+`))
+	})
 })
