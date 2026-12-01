@@ -17,6 +17,7 @@
 package helper
 
 import (
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -27,17 +28,13 @@ import (
 // Diff returns the diff between two strings, as produced by the system "diff"
 // command. Backslash escapes are expanded as "echo -e" would do.
 func Diff(str1, str2 string) (string, error) {
-	if str1 == str2 {
-		return "", nil
-	}
-
 	str1, err := strconv.Unquote(str1)
-	if err != nil {
+	if err != nil && !errors.Is(err, strconv.ErrSyntax) {
 		return "", fmt.Errorf("str1, error: %v", err)
 	}
 
 	str2, err = strconv.Unquote(str2)
-	if err != nil {
+	if err != nil && !errors.Is(err, strconv.ErrSyntax) {
 		return "", fmt.Errorf("str2, error: %v", err)
 	}
 
@@ -56,7 +53,9 @@ func Diff(str1, str2 string) (string, error) {
 				fmt.Fprintf(&builder, "> %s\n", a.Y)
 			}
 		}
-		builder.WriteString("---\n")
+		if builder.Len() > 0 {
+			builder.WriteString("---\n")
+		}
 		for _, a := range gh.Below {
 			switch a.Op {
 			case diff.Delete:
