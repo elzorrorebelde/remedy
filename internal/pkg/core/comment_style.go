@@ -78,7 +78,7 @@ func ParseCommentStyle(name string) CommentStyle {
 			return style
 		}
 	}
-	log.Fatalf("remedy configuration error, unexpected comment style\n\tmust be one of: " +
+	log.Fatal("remedy configuration error, unexpected comment style\n\tmust be one of: " +
 		strings.Join(extractKeys(commentStyles), ","))
 	return nil
 }
