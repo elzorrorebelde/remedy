@@ -45,6 +45,14 @@ func Diff(str1, str2 string) (string, error) {
 	hunks := diff.Hunks(one, two)
 	for _, hunk := range hunks {
 		gh := groupDiff(hunk)
+		builder.WriteString(groupRange(gh.AboveRange))
+		if builder.Len() > 0 {
+			builder.WriteString("c")
+		}
+		builder.WriteString(groupRange(gh.BellowRange))
+		if builder.Len() > 0 {
+			builder.WriteString("\n")
+		}
 		for _, a := range gh.Above {
 			switch a.Op {
 			case diff.Delete:
@@ -56,7 +64,7 @@ func Diff(str1, str2 string) (string, error) {
 		if builder.Len() > 0 {
 			builder.WriteString("---\n")
 		}
-		for _, a := range gh.Below {
+		for _, a := range gh.Bellow {
 			switch a.Op {
 			case diff.Delete:
 				fmt.Fprintf(&builder, "< %s\n", a.X)
@@ -70,32 +78,48 @@ func Diff(str1, str2 string) (string, error) {
 }
 
 type diffGroup struct {
-	Above []diff.Edit[string]
-	Below []diff.Edit[string]
+	AboveRange  []int
+	Above       []diff.Edit[string]
+	BellowRange []int
+	Bellow      []diff.Edit[string]
 }
 
 func groupDiff(h diff.Hunk[string]) diffGroup {
 	var diffg diffGroup
 
-	var d *diff.Edit[string]
-	for i := 0; i < len(h.Edits); i++ {
-		if h.Edits[i].Op == diff.Match {
+	for _, edit := range h.Edits {
+		if edit.Op == diff.Match {
 			continue
 		}
-		if d == nil {
-			d = &h.Edits[i]
-			diffg.Above = append(diffg.Above, *d)
 
-			for j := i + 1; j < len(h.Edits); j++ {
-				e := h.Edits[j]
-				if d.PosX == e.PosY || d.PosY == e.PosX {
-					diffg.Below = append(diffg.Below, e)
-					i = j + 1
-					break
-				}
+		if edit.X != "" {
+			if len(diffg.AboveRange) == 0 || len(diffg.AboveRange) == 1 {
+				diffg.AboveRange = append(diffg.AboveRange, edit.PosX)
+			} else {
+				diffg.AboveRange[1] = edit.PosX
 			}
+			diffg.Above = append(diffg.Above, edit)
+		}
+
+		if edit.Y != "" {
+			if len(diffg.BellowRange) == 0 || len(diffg.BellowRange) == 1 {
+				diffg.BellowRange = append(diffg.BellowRange, edit.PosY)
+			} else {
+				diffg.BellowRange[1] = edit.PosY
+			}
+			diffg.Bellow = append(diffg.Bellow, edit)
 		}
 	}
 
 	return diffg
+}
+
+func groupRange(r []int) string {
+	if len(r) == 2 {
+		return fmt.Sprintf("%d,%d", r[0]+1, r[1]+1)
+	} else if len(r) == 1 {
+		return fmt.Sprintf("%d", r[0]+1)
+	}
+
+	return ""
 }
