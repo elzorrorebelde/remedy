@@ -29,21 +29,17 @@ import (
 // command. Backslash escapes are expanded as "echo -e" would do.
 func Diff(str1, str2 string) (string, error) {
 	str1x, err := strconv.Unquote(str1)
-	if err != nil && !errors.Is(err, strconv.ErrSyntax) {
+	if err == nil {
+		str1 = str1x
+	} else if !errors.Is(err, strconv.ErrSyntax) {
 		return "", fmt.Errorf("str1, error: %v", err)
 	}
 
 	str2x, err := strconv.Unquote(str2)
-	if err != nil && !errors.Is(err, strconv.ErrSyntax) {
-		return "", fmt.Errorf("str2, error: %v", err)
-	}
-
-	if str1x != "" {
-		str1 = str1x
-	}
-
-	if str2x != "" {
+	if err == nil {
 		str2 = str2x
+	} else if !errors.Is(err, strconv.ErrSyntax) {
+		return "", fmt.Errorf("str2, error: %v", err)
 	}
 
 	one := strings.Split(str1, "\n")
