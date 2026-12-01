@@ -28,21 +28,29 @@ import (
 // Diff returns the diff between two strings, as produced by the system "diff"
 // command. Backslash escapes are expanded as "echo -e" would do.
 func Diff(str1, str2 string) (string, error) {
-	str1, err := strconv.Unquote(str1)
+	str1x, err := strconv.Unquote(str1)
 	if err != nil && !errors.Is(err, strconv.ErrSyntax) {
 		return "", fmt.Errorf("str1, error: %v", err)
 	}
 
-	str2, err = strconv.Unquote(str2)
+	str2x, err := strconv.Unquote(str2)
 	if err != nil && !errors.Is(err, strconv.ErrSyntax) {
 		return "", fmt.Errorf("str2, error: %v", err)
+	}
+
+	if str1x != "" {
+		str1 = str1x
+	}
+
+	if str2x != "" {
+		str2 = str2x
 	}
 
 	one := strings.Split(str1, "\n")
 	two := strings.Split(str2, "\n")
 	builder := strings.Builder{}
 
-	hunks := diff.Hunks(one, two)
+	hunks := diff.Hunks(one, two, diff.Context(0))
 	for _, hunk := range hunks {
 		gh := groupDiff(hunk)
 		builder.WriteString(groupRange(gh.AboveRange))
