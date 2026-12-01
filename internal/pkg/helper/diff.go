@@ -49,31 +49,40 @@ func Diff(str1, str2 string) (string, error) {
 	hunks := diff.Hunks(one, two, diff.Context(0))
 	for _, hunk := range hunks {
 		gh := groupDiff(hunk)
-		builder.WriteString(groupRange(gh.AboveRange))
-		if builder.Len() > 0 {
+		hasDeletes := len(gh.Above) > 0
+		hasInserts := len(gh.Bellow) > 0
+		switch {
+		case hasDeletes && hasInserts:
+			builder.WriteString(changeRange(gh.AboveRange))
 			builder.WriteString("c")
-		}
-		builder.WriteString(groupRange(gh.BellowRange))
-		if builder.Len() > 0 {
-			builder.WriteString("\n")
-		}
-		for _, a := range gh.Above {
-			switch a.Op {
-			case diff.Delete:
-				fmt.Fprintf(&builder, "< %s\n", a.X)
-			case diff.Insert:
-				fmt.Fprintf(&builder, "> %s\n", a.Y)
+			builder.WriteString(changeRange(gh.BellowRange))
+			if builder.Len() > 0 {
+				builder.WriteString("\n")
 			}
-		}
-		if builder.Len() > 0 {
+			for _, a := range gh.Above {
+				switch a.Op {
+				case diff.Delete:
+					fmt.Fprintf(&builder, "< %s\n", a.X)
+				}
+			}
+
 			builder.WriteString("---\n")
-		}
-		for _, a := range gh.Bellow {
-			switch a.Op {
-			case diff.Delete:
-				fmt.Fprintf(&builder, "< %s\n", a.X)
-			case diff.Insert:
-				fmt.Fprintf(&builder, "> %s\n", a.Y)
+
+			for _, a := range gh.Bellow {
+				switch a.Op {
+				case diff.Insert:
+					fmt.Fprintf(&builder, "> %s\n", a.Y)
+				}
+			}
+		case hasDeletes:
+			fmt.Fprintf(&builder, "%sd%d\n", generalRange(hunk.PosX+1, hunk.EndX), hunk.PosY)
+			for _, e := range gh.Above {
+				fmt.Fprintf(&builder, "< %s\n", e.X)
+			}
+		case hasInserts:
+			fmt.Fprintf(&builder, "%da%s\n", hunk.PosX, generalRange(hunk.PosY+1, hunk.EndY))
+			for _, e := range gh.Bellow {
+				fmt.Fprintf(&builder, "> %s\n", e.Y)
 			}
 		}
 	}
@@ -105,7 +114,7 @@ func groupDiff(h diff.Hunk[string]) diffGroup {
 	return diffg
 }
 
-func groupRange(r []int) string {
+func changeRange(r []int) string {
 	if len(r) == 2 {
 		return fmt.Sprintf("%d,%d", r[0]+1, r[1]+1)
 	} else if len(r) == 1 {
@@ -113,6 +122,14 @@ func groupRange(r []int) string {
 	}
 
 	return ""
+}
+
+func generalRange(a, b int) string {
+	if a == b {
+		return strconv.Itoa(a)
+	}
+
+	return fmt.Sprintf("%d,%d", a, b)
 }
 
 func grow(l []int, d int) []int {
