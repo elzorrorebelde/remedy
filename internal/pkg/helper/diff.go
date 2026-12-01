@@ -56,9 +56,17 @@ func Diff(str1, str2 string) (string, error) {
 		for _, a := range gh.Above {
 			switch a.Op {
 			case diff.Delete:
-				fmt.Fprintf(&builder, "< %s\n", a.X)
+				fmt.Fprintf(&builder, "<")
+				if a.X != "" {
+					fmt.Fprintf(&builder, " ")
+				}
+				fmt.Fprintf(&builder, "%s\n", a.X)
 			case diff.Insert:
-				fmt.Fprintf(&builder, "> %s\n", a.Y)
+				fmt.Fprintf(&builder, ">")
+				if a.Y != "" {
+					fmt.Fprintf(&builder, " ")
+				}
+				fmt.Fprintf(&builder, "%s\n", a.Y)
 			}
 		}
 		if builder.Len() > 0 {
@@ -67,9 +75,17 @@ func Diff(str1, str2 string) (string, error) {
 		for _, a := range gh.Bellow {
 			switch a.Op {
 			case diff.Delete:
-				fmt.Fprintf(&builder, "< %s\n", a.X)
+				fmt.Fprintf(&builder, "<")
+				if a.X != "" {
+					fmt.Fprintf(&builder, " ")
+				}
+				fmt.Fprintf(&builder, "%s\n", a.X)
 			case diff.Insert:
-				fmt.Fprintf(&builder, "> %s\n", a.Y)
+				fmt.Fprintf(&builder, ">")
+				if a.Y != "" {
+					fmt.Fprintf(&builder, " ")
+				}
+				fmt.Fprintf(&builder, "%s\n", a.Y)
 			}
 		}
 	}
