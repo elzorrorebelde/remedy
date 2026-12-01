@@ -111,6 +111,16 @@ func groupDiff(h diff.Hunk[string]) diffGroup {
 		}
 	}
 
+	if len(diffg.Above) == 0 {
+		diffg.Above = append(diffg.Above, diff.Edit[string]{
+			Op:   diff.Delete,
+			PosX: 0,
+			PosY: -1,
+			X:    "",
+		})
+		diffg.AboveRange = []int{0}
+	}
+
 	return diffg
 }
 
