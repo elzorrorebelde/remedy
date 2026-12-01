@@ -63,29 +63,25 @@
       "minItems": 1
     },
     "data": {
-      "description": "Template parameters referenced in `headerFile` as `{{.NameOfParameter}}`",
-      "type": "object",
-      "properties": {
-        "Year": {
-          "$comment": "Year is a reserved property and cannot be used",
-          "not": {}
+      "description": "Copyright ownership entries, computed by remedy from `owners` and the commit history",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "owner": {
+            "$comment": "owner is filled in by remedy and cannot be set",
+            "not": {}
+          },
+          "yearStart": {
+            "$comment": "yearStart is filled in by remedy and cannot be set",
+            "not": {}
+          },
+          "yearEnd": {
+            "$comment": "yearEnd is filled in by remedy and cannot be set",
+            "not": {}
+          }
         },
-        "YearRange": {
-          "$comment": "YearRange is a reserved property and cannot be used",
-          "not": {}
-        },
-        "StartYear": {
-          "$comment": "StartYear is a reserved property and cannot be used",
-          "not": {}
-        },
-        "EndYear": {
-          "$comment": "EndYear is a reserved property and cannot be used",
-          "not": {}
-        },
-        "Owners": {
-          "$comment": "Copyright with year range for each previous/actual owner of the project",
-          "not": {}
-        }
+        "additionalProperties": false
       }
     }
   },

@@ -24,18 +24,24 @@ import (
 )
 
 type Configuration struct {
-	HeaderFile   string            `json:"headerFile"`
-	CommentStyle string            `json:"style"`
-	Includes     []string          `json:"includes"`
-	Excludes     []string          `json:"excludes,omitempty"`
-	Owners       []Owner           `json:"owners"`
-	TemplateData map[string]string `json:"data,omitempty"`
+	HeaderFile   string      `json:"headerFile"`
+	CommentStyle string      `json:"style"`
+	Includes     []string    `json:"includes"`
+	Excludes     []string    `json:"excludes,omitempty"`
+	Owners       []Owner     `json:"owners"`
+	TemplateData []OwnerData `json:"data,omitempty"`
 	Path         *string
 }
 
 type Owner struct {
 	Identifier string `json:"identifier"`
 	Since      string `json:"since"`
+}
+
+type OwnerData struct {
+	Owner     string `json:"owner"`
+	YearStart int    `json:"yearStart"`
+	YearEnd   int    `json:"yearEnd"`
 }
 
 type ChangeSet struct {
