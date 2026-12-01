@@ -48,95 +48,50 @@ func Diff(str1, str2 string) (string, error) {
 
 	hunks := diff.Hunks(one, two, diff.Context(0))
 	for _, hunk := range hunks {
-		gh := groupDiff(hunk)
-		hasDeletes := len(gh.Above) > 0
-		hasInserts := len(gh.Bellow) > 0
+		hasDeletes := hunk.PosX < hunk.EndX
+		hasInserts := hunk.PosY < hunk.EndY
 		switch {
 		case hasDeletes && hasInserts:
-			builder.WriteString(changeRange(gh.AboveRange))
+			builder.WriteString(lineRange(hunk.PosX+1, hunk.EndX))
 			builder.WriteString("c")
-			builder.WriteString(changeRange(gh.BellowRange))
-			if builder.Len() > 0 {
-				builder.WriteString("\n")
-			}
-			for _, a := range gh.Above {
-				switch a.Op {
-				case diff.Delete:
-					fmt.Fprintf(&builder, "< %s\n", a.X)
-				}
-			}
-
+			builder.WriteString(lineRange(hunk.PosY+1, hunk.EndY))
+			builder.WriteString("\n")
+			writeDeletes(&builder, hunk.Edits)
 			builder.WriteString("---\n")
-
-			for _, a := range gh.Bellow {
-				switch a.Op {
-				case diff.Insert:
-					fmt.Fprintf(&builder, "> %s\n", a.Y)
-				}
-			}
+			writeInserts(&builder, hunk.Edits)
 		case hasDeletes:
-			fmt.Fprintf(&builder, "%sd%d\n", generalRange(hunk.PosX+1, hunk.EndX), hunk.PosY)
-			for _, e := range gh.Above {
-				fmt.Fprintf(&builder, "< %s\n", e.X)
-			}
+			fmt.Fprintf(&builder, "%sd%d\n", lineRange(hunk.PosX+1, hunk.EndX), hunk.PosY)
+			writeDeletes(&builder, hunk.Edits)
 		case hasInserts:
-			fmt.Fprintf(&builder, "%da%s\n", hunk.PosX, generalRange(hunk.PosY+1, hunk.EndY))
-			for _, e := range gh.Bellow {
-				fmt.Fprintf(&builder, "> %s\n", e.Y)
-			}
+			fmt.Fprintf(&builder, "%da%s\n", hunk.PosX, lineRange(hunk.PosY+1, hunk.EndY))
+			writeInserts(&builder, hunk.Edits)
 		}
 	}
 
 	return builder.String(), nil
 }
 
-type diffGroup struct {
-	AboveRange  []int
-	Above       []diff.Edit[string]
-	BellowRange []int
-	Bellow      []diff.Edit[string]
-}
-
-func groupDiff(h diff.Hunk[string]) diffGroup {
-	var diffg diffGroup
-
-	for _, edit := range h.Edits {
-		switch edit.Op {
-		case diff.Delete:
-			diffg.AboveRange = grow(diffg.AboveRange, edit.PosX)
-			diffg.Above = append(diffg.Above, edit)
-		case diff.Insert:
-			diffg.BellowRange = grow(diffg.BellowRange, edit.PosY)
-			diffg.Bellow = append(diffg.Bellow, edit)
+func writeDeletes(builder *strings.Builder, edits []diff.Edit[string]) {
+	for _, e := range edits {
+		if e.Op == diff.Delete {
+			fmt.Fprintf(builder, "< %s\n", e.X)
 		}
 	}
-
-	return diffg
 }
 
-func changeRange(r []int) string {
-	if len(r) == 2 {
-		return fmt.Sprintf("%d,%d", r[0]+1, r[1]+1)
-	} else if len(r) == 1 {
-		return fmt.Sprintf("%d", r[0]+1)
+func writeInserts(builder *strings.Builder, edits []diff.Edit[string]) {
+	for _, e := range edits {
+		if e.Op == diff.Insert {
+			fmt.Fprintf(builder, "> %s\n", e.Y)
+		}
 	}
-
-	return ""
 }
 
-func generalRange(a, b int) string {
+// lineRange formats the inclusive, 1-based range of lines a to b.
+func lineRange(a, b int) string {
 	if a == b {
 		return strconv.Itoa(a)
 	}
 
 	return fmt.Sprintf("%d,%d", a, b)
-}
-
-func grow(l []int, d int) []int {
-	if len(l) == 2 {
-		l[1] = d
-		return l
-	}
-
-	return append(l, d)
 }
