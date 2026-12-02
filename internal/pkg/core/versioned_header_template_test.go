@@ -31,32 +31,47 @@ var _ = Describe("Versioned header template", func() {
 	})
 
 	It("requires a full file scan if previous and current contents do not match", func() {
-		template := VersionedHeaderTemplate{
+		versioned := VersionedHeaderTemplate{
 			Revision: "some-sha",
-			Current:  template("current-contents", map[string]string{}),
-			Previous: template("previous-contents", map[string]string{}),
+			Current:  template("current-contents", nil),
+			Previous: template("previous-contents", nil),
 		}
 
-		Expect(template.RequiresFullScan()).To(BeTrue())
+		Expect(versioned.RequiresFullScan()).To(BeTrue())
 	})
 
-	It("requires a full file scan if previous and current data keys do not match", func() {
-		template := VersionedHeaderTemplate{
+	It("requires a full file scan if previous and current data do not match", func() {
+		versioned := VersionedHeaderTemplate{
 			Revision: "some-sha",
-			Current:  template("same-contents", map[string]string{"foo": ""}),
-			Previous: template("same-contents", map[string]string{"baz": ""}),
+			Current:  template("same-contents", nil),
+			Previous: template("same-contents", nil),
 		}
+		versioned.Current.Data = []OwnerData{{Owner: "foo"}}
+		versioned.Previous.Data = []OwnerData{{Owner: "baz"}}
 
-		Expect(template.RequiresFullScan()).To(BeTrue())
+		Expect(versioned.RequiresFullScan()).To(BeTrue())
 	})
 
-	It("does not require a full file scan if revision is set and contents+data keys match", func() {
-		template := VersionedHeaderTemplate{
+	It("does not require a full file scan if revision is set and contents+data match", func() {
+		versioned := VersionedHeaderTemplate{
 			Revision: "some-sha",
-			Current:  template("same-contents", map[string]string{"foo": ""}),
-			Previous: template("same-contents", map[string]string{"foo": ""}),
+			Current:  template("same-contents", nil),
+			Previous: template("same-contents", nil),
+		}
+		versioned.Current.Data = []OwnerData{{Owner: "foo"}}
+		versioned.Previous.Data = []OwnerData{{Owner: "foo"}}
+
+		Expect(versioned.RequiresFullScan()).To(BeFalse())
+	})
+
+	It("does not require a full file scan when only the owners changed", func() {
+		versioned := VersionedHeaderTemplate{
+			Revision: "some-sha",
+			Current:  template("same-contents", []Owner{{Identifier: "new", Since: "new-sha"}}),
+			Previous: template("same-contents", []Owner{{Identifier: "old", Since: "old-sha"}}),
 		}
 
-		Expect(template.RequiresFullScan()).To(BeFalse())
+		Expect(versioned.RequiresFullScan()).To(BeFalse())
+		Expect(versioned.OwnersChanged()).To(BeTrue(), "the scan starts at the oldest affected owner revision instead")
 	})
 })

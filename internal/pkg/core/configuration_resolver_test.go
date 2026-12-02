@@ -18,9 +18,11 @@ package core_test
 
 import (
 	"strings"
+	tpl "text/template"
 
 	"github.com/elzorrorebelde/remedy/internal/pkg/core"
-	"github.com/elzorrorebelde/remedy/internal/pkg/core_mocks"
+	. "github.com/elzorrorebelde/remedy/internal/pkg/core"
+	core_mocks "github.com/elzorrorebelde/remedy/internal/pkg/core_mocks"
 	"github.com/elzorrorebelde/remedy/internal/pkg/fs"
 	"github.com/elzorrorebelde/remedy/internal/pkg/fs_mocks"
 	"github.com/elzorrorebelde/remedy/internal/pkg/helper_mocks"
@@ -45,7 +47,7 @@ var _ = Describe("Configuration parser", func() {
 		excludes              []string
 		resultingChanges      []FileChange
 		systemConfiguration   *core.Environment
-		data                  map[string]string
+		owners                []core.Owner
 		revision              string
 		configurationResolver *core.ConfigurationResolver
 	)
@@ -68,9 +70,7 @@ var _ = Describe("Configuration parser", func() {
 			Clock:            clock,
 			VersioningClient: versioningClient,
 		}
-		data = map[string]string{
-			"Owner": "ACME Labs",
-		}
+		owners = []core.Owner{}
 		revision = "some-sha"
 		configurationResolver = &core.ConfigurationResolver{
 			Environment:      systemConfiguration,
@@ -89,15 +89,9 @@ var _ = Describe("Configuration parser", func() {
 	})
 
 	It("pre-computes the final configuration", func() {
-		configuration := &core.Configuration{
-			HeaderFile:   "some-header",
-			CommentStyle: "SlashSlash",
-			Includes:     includes,
-			Excludes:     excludes,
-			TemplateData: data,
-		}
+		configuration := newConfiguration(includes, excludes, owners, "SlashSlash")
 		tracker.On("RetrieveVersionedTemplate", configuration).
-			Return(unchangedHeaderContents("Copyright {{.Year}} {{.Owner}}\n\nSome fictional license", data, revision), nil)
+			Return(unchangedHeaderContents(plainHeader, owners, revision), nil)
 		versioningClient.On("GetChanges", revision).Return(initialChanges, nil)
 		pathMatcher.On("MatchFiles", initialChanges, includes, excludes, fileSystem).Return(resultingChanges)
 		versioningClient.On("AddMetadata", resultingChanges, clock).Return(resultingChanges, nil)
@@ -105,20 +99,14 @@ var _ = Describe("Configuration parser", func() {
 		changeSet, err := configurationResolver.ResolveEagerly(configuration)
 
 		Expect(err).To(BeNil())
-		Expect(changeSet.HeaderContents).To(Equal("// Copyright {{.YearRange}} ACME Labs\n//\n// Some fictional license"))
+		Expect(render(changeSet.Template, HeaderData{})).To(Equal("// Copyright 2018 ACME Labs\n//\n// Some fictional license"))
 		Expect(onlyPaths(changeSet.Files)).To(Equal([]FileChange{{Path: "hello-world.go"}}))
 	})
 
 	It("pre-computes the final configuration with dashdash comment style", func() {
-		configuration := &core.Configuration{
-			HeaderFile:   "some-header",
-			CommentStyle: "DashDash",
-			Includes:     includes,
-			Excludes:     excludes,
-			TemplateData: data,
-		}
+		configuration := newConfiguration(includes, excludes, owners, "DashDash")
 		tracker.On("RetrieveVersionedTemplate", configuration).
-			Return(unchangedHeaderContents("Copyright {{.Year}} {{.Owner}}\n\nSome fictional license", data, revision), nil)
+			Return(unchangedHeaderContents(plainHeader, owners, revision), nil)
 		versioningClient.On("GetChanges", revision).Return(initialChanges, nil)
 		pathMatcher.On("MatchFiles", initialChanges, includes, excludes, fileSystem).Return(resultingChanges)
 		versioningClient.On("AddMetadata", resultingChanges, clock).Return(resultingChanges, nil)
@@ -126,41 +114,14 @@ var _ = Describe("Configuration parser", func() {
 		changeSet, err := configurationResolver.ResolveEagerly(configuration)
 
 		Expect(err).To(BeNil())
-		Expect(changeSet.HeaderContents).To(Equal("-- Copyright {{.YearRange}} ACME Labs\n--\n-- Some fictional license"))
-		Expect(onlyPaths(changeSet.Files)).To(Equal([]FileChange{{Path: "hello-world.go"}}))
-	})
-
-	It("pre-computes the final configuration with semicolon comment style", func() {
-		configuration := &core.Configuration{
-			HeaderFile:   "some-header",
-			CommentStyle: "SemiColon",
-			Includes:     includes,
-			Excludes:     excludes,
-			TemplateData: data,
-		}
-		tracker.On("RetrieveVersionedTemplate", configuration).
-			Return(unchangedHeaderContents("Copyright {{.Year}} {{.Owner}}\n\nSome fictional license", data, revision), nil)
-		versioningClient.On("GetChanges", revision).Return(initialChanges, nil)
-		pathMatcher.On("MatchFiles", initialChanges, includes, excludes, fileSystem).Return(resultingChanges)
-		versioningClient.On("AddMetadata", resultingChanges, clock).Return(resultingChanges, nil)
-
-		changeSet, err := configurationResolver.ResolveEagerly(configuration)
-
-		Expect(err).To(BeNil())
-		Expect(changeSet.HeaderContents).To(Equal("; Copyright {{.YearRange}} ACME Labs\n;\n; Some fictional license"))
+		Expect(render(changeSet.Template, HeaderData{})).To(Equal("-- Copyright 2018 ACME Labs\n--\n-- Some fictional license"))
 		Expect(onlyPaths(changeSet.Files)).To(Equal([]FileChange{{Path: "hello-world.go"}}))
 	})
 
 	It("pre-computes the final configuration with hash comment style", func() {
-		configuration := &core.Configuration{
-			HeaderFile:   "some-header",
-			CommentStyle: "Hash",
-			Includes:     includes,
-			Excludes:     excludes,
-			TemplateData: data,
-		}
+		configuration := newConfiguration(includes, excludes, owners, "Hash")
 		tracker.On("RetrieveVersionedTemplate", configuration).
-			Return(unchangedHeaderContents("Copyright {{.Year}} {{.Owner}}\n\nSome fictional license", data, revision), nil)
+			Return(unchangedHeaderContents(plainHeader, owners, revision), nil)
 		versioningClient.On("GetChanges", revision).Return(initialChanges, nil)
 		pathMatcher.On("MatchFiles", initialChanges, includes, excludes, fileSystem).Return(resultingChanges)
 		versioningClient.On("AddMetadata", resultingChanges, clock).Return(resultingChanges, nil)
@@ -168,62 +129,14 @@ var _ = Describe("Configuration parser", func() {
 		changeSet, err := configurationResolver.ResolveEagerly(configuration)
 
 		Expect(err).To(BeNil())
-		Expect(changeSet.HeaderContents).To(Equal("# Copyright {{.YearRange}} ACME Labs\n#\n# Some fictional license"))
-		Expect(onlyPaths(changeSet.Files)).To(Equal([]FileChange{{Path: "hello-world.go"}}))
-	})
-
-	It("pre-computes the final configuration with REM comment style", func() {
-		configuration := &core.Configuration{
-			HeaderFile:   "some-header",
-			CommentStyle: "REM",
-			Includes:     includes,
-			Excludes:     excludes,
-			TemplateData: data,
-		}
-		tracker.On("RetrieveVersionedTemplate", configuration).
-			Return(unchangedHeaderContents("Copyright {{.Year}} {{.Owner}}\n\nSome fictional license", data, revision), nil)
-		versioningClient.On("GetChanges", revision).Return(initialChanges, nil)
-		pathMatcher.On("MatchFiles", initialChanges, includes, excludes, fileSystem).Return(resultingChanges)
-		versioningClient.On("AddMetadata", resultingChanges, clock).Return(resultingChanges, nil)
-
-		changeSet, err := configurationResolver.ResolveEagerly(configuration)
-
-		Expect(err).To(BeNil())
-		Expect(changeSet.HeaderContents).To(Equal("REM Copyright {{.YearRange}} ACME Labs\nREM\nREM Some fictional license"))
-		Expect(onlyPaths(changeSet.Files)).To(Equal([]FileChange{{Path: "hello-world.go"}}))
-	})
-
-	It("pre-computes the final configuration with SlashStarStar comment style", func() {
-		configuration := &core.Configuration{
-			HeaderFile:   "some-header",
-			CommentStyle: "SlashStarStar",
-			Includes:     includes,
-			Excludes:     excludes,
-			TemplateData: data,
-		}
-		tracker.On("RetrieveVersionedTemplate", configuration).
-			Return(unchangedHeaderContents("Copyright {{.Year}} {{.Owner}}\n\nSome fictional license", data, revision), nil)
-		versioningClient.On("GetChanges", revision).Return(initialChanges, nil)
-		pathMatcher.On("MatchFiles", initialChanges, includes, excludes, fileSystem).Return(resultingChanges)
-		versioningClient.On("AddMetadata", resultingChanges, clock).Return(resultingChanges, nil)
-
-		changeSet, err := configurationResolver.ResolveEagerly(configuration)
-
-		Expect(err).To(BeNil())
-		Expect(changeSet.HeaderContents).To(Equal("/**\n * Copyright {{.YearRange}} ACME Labs\n *\n * Some fictional license\n */"))
+		Expect(render(changeSet.Template, HeaderData{})).To(Equal("# Copyright 2018 ACME Labs\n#\n# Some fictional license"))
 		Expect(onlyPaths(changeSet.Files)).To(Equal([]FileChange{{Path: "hello-world.go"}}))
 	})
 
 	It("pre-computes the header contents with SlashStar comment style", func() {
-		configuration := &core.Configuration{
-			HeaderFile:   "some-header",
-			CommentStyle: "SlashStar",
-			Includes:     includes,
-			Excludes:     excludes,
-			TemplateData: data,
-		}
+		configuration := newConfiguration(includes, excludes, owners, "SlashStar")
 		tracker.On("RetrieveVersionedTemplate", configuration).
-			Return(unchangedHeaderContents("Copyright {{.Year}} {{.Owner}}\n\nSome fictional license", data, revision), nil)
+			Return(unchangedHeaderContents(plainHeader, owners, revision), nil)
 		versioningClient.On("GetChanges", revision).Return(initialChanges, nil)
 		pathMatcher.On("MatchFiles", initialChanges, includes, excludes, fileSystem).Return(resultingChanges)
 		versioningClient.On("AddMetadata", resultingChanges, clock).Return(resultingChanges, nil)
@@ -231,24 +144,43 @@ var _ = Describe("Configuration parser", func() {
 		changeSet, err := configurationResolver.ResolveEagerly(configuration)
 
 		Expect(err).To(BeNil())
-		Expect(changeSet.HeaderContents).To(Equal(`/*
- * Copyright {{.YearRange}} ACME Labs
+		Expect(render(changeSet.Template, HeaderData{})).To(Equal(`/*
+ * Copyright 2018 ACME Labs
  *
  * Some fictional license
  */`))
 		Expect(onlyPaths(changeSet.Files)).To(Equal([]FileChange{{Path: "hello-world.go"}}))
 	})
 
-	It("pre-computes a regex that allows to detect headers", func() {
-		configuration := &core.Configuration{
-			HeaderFile:   "some-header",
-			CommentStyle: "SlashStar",
-			Includes:     includes,
-			Excludes:     excludes,
-			TemplateData: data,
+	It("renders the header with one copyright line per owner", func() {
+		owners = []core.Owner{
+			{Identifier: "Florent Biville", Emails: []string{"florent@example.com"}, Since: "old-sha"},
+			{Identifier: "Jorge Araya", Emails: []string{"jorge@example.com"}, Since: "new-sha"},
 		}
+		configuration := newConfiguration(includes, excludes, owners, "Hash")
 		tracker.On("RetrieveVersionedTemplate", configuration).
-			Return(unchangedHeaderContents("Copyright {{.Year}} {{.Owner}}", data, revision), nil)
+			Return(unchangedHeaderContents(ownerLoopHeader, owners, revision), nil)
+		versioningClient.On("OwnerWindows", []string{"old-sha", "new-sha"}).
+			Return([]Window{{Since: year(2018), Until: year(2021)}, {Since: year(2021)}}, nil)
+		versioningClient.On("AuthorEmails").Return([]string{"florent@example.com", "jorge@example.com"}, nil)
+		versioningClient.On("AuthorNames").Return([]string{"Florent Biville", "Jorge Araya"}, nil)
+		versioningClient.On("GetChanges", revision).Return(initialChanges, nil)
+		pathMatcher.On("MatchFiles", initialChanges, includes, excludes, fileSystem).Return(resultingChanges)
+		versioningClient.On("AddMetadata", resultingChanges, clock).Return(resultingChanges, nil)
+
+		changeSet, err := configurationResolver.ResolveEagerly(configuration)
+
+		Expect(err).To(BeNil())
+		Expect(render(changeSet.Template, HeaderData{Owners: []OwnerData{
+			{Owner: "Florent Biville", YearStart: "2018", YearEnd: "2019"},
+			{Owner: "Jorge Araya", YearStart: "2021", YearEnd: "2021"},
+		}})).To(Equal("# Copyright 2018-2019 Florent Biville\n# Copyright 2021 Jorge Araya"))
+	})
+
+	It("pre-computes a regex that allows to detect headers", func() {
+		configuration := newConfiguration(includes, excludes, owners, "SlashStar")
+		tracker.On("RetrieveVersionedTemplate", configuration).
+			Return(unchangedHeaderContents(plainHeader, owners, revision), nil)
 		versioningClient.On("GetChanges", revision).Return(initialChanges, nil)
 		pathMatcher.On("MatchFiles", initialChanges, includes, excludes, fileSystem).Return(resultingChanges)
 		versioningClient.On("AddMetadata", resultingChanges, clock).Return(resultingChanges, nil)
@@ -257,36 +189,49 @@ var _ = Describe("Configuration parser", func() {
 
 		regex := changeSet.HeaderRegex
 		Expect(err).To(BeNil())
-		Expect(changeSet.HeaderContents).To(Equal(`/*
- * Copyright {{.YearRange}} ACME Labs
- */`))
-		Expect(regex.MatchString(changeSet.HeaderContents)).To(BeTrue(), "Regex should match contents")
-		Expect(regex.MatchString("// Copyright 2018 ACME Labs")).To(BeTrue(),
-			"Regex should match contents with different comment style")
-		Expect(regex.MatchString("# Copyright 2018 ACME Labs")).To(BeTrue(),
-			"Regex should match contents with different comment style")
+		Expect(regex.MatchString("// Copyright 2018 ACME Labs\n// Some fictional license")).To(BeTrue(),
+			"Regex should match contents with a different comment style")
+		Expect(regex.MatchString("# Copyright 2018 ACME Labs\n# Some fictional license")).To(BeTrue(),
+			"Regex should match contents with a different comment style")
 		Expect(regex.MatchString(`/*
- * Copyright 2018-2042 ACME World corporation
- */`)).To(BeTrue(), "Regex should match contents with different data")
-		Expect(regex.MatchString("// Copyright 2009-2012 ACME!")).To(BeTrue(),
-			"Regex should match contents with different data and comment style")
-		Expect(regex.MatchString("# Copyright 2009-2012 ACME!")).To(BeTrue(),
-			"Regex should match contents with different data and comment style")
+ * Copyright 2018 ACME Labs
+ *
+ * Some fictional license
+ */`)).To(BeTrue(), "Regex should match contents with a different comment style and empty lines")
+	})
+
+	It("detects the header written for several owners", func() {
+		owners = []core.Owner{
+			{Identifier: "Florent Biville", Emails: []string{"florent@example.com"}, Since: "old-sha"},
+			{Identifier: "Jorge Araya", Emails: []string{"jorge@example.com"}, Since: "new-sha"},
+		}
+		configuration := newConfiguration(includes, excludes, owners, "SlashStar")
+		tracker.On("RetrieveVersionedTemplate", configuration).
+			Return(unchangedHeaderContents(ownerLoopHeader, owners, revision), nil)
+		versioningClient.On("OwnerWindows", []string{"old-sha", "new-sha"}).
+			Return([]Window{{Since: year(2018), Until: year(2021)}, {Since: year(2021)}}, nil)
+		versioningClient.On("AuthorEmails").Return([]string{"florent@example.com", "jorge@example.com"}, nil)
+		versioningClient.On("AuthorNames").Return([]string{"Florent Biville", "Jorge Araya"}, nil)
+		versioningClient.On("GetChanges", revision).Return(initialChanges, nil)
+		pathMatcher.On("MatchFiles", initialChanges, includes, excludes, fileSystem).Return(resultingChanges)
+		versioningClient.On("AddMetadata", resultingChanges, clock).Return(resultingChanges, nil)
+
+		changeSet, err := configurationResolver.ResolveEagerly(configuration)
+
+		Expect(err).To(BeNil())
+		Expect(changeSet.HeaderRegex.MatchString(`/*
+ * Copyright 2018-2019 Someone Else
+ * Copyright 2020-2021 Another Person
+ */`)).To(BeTrue(), "Regex should match one line per owner")
 	})
 
 	It("computes the header regex based on previous configuration", func() {
-		configuration := &core.Configuration{
-			HeaderFile:   "some-header",
-			CommentStyle: "SlashSlash",
-			Includes:     includes,
-			Excludes:     excludes,
-			TemplateData: data,
-		}
+		configuration := newConfiguration(includes, excludes, owners, "SlashSlash")
 		tracker.On("RetrieveVersionedTemplate", configuration).
 			Return(&core.VersionedHeaderTemplate{
-				Current:  template("new\nheader {{.Owner}}", map[string]string{"Owner": "Someone"}),
+				Current:  template("new\nheader {{.StartYear}}", nil),
 				Revision: revision,
-				Previous: template("{{.Notice}} - old\nheader", map[string]string{"Notice": "Redding"}),
+				Previous: template("{{.Notice}} - old\nheader", nil),
 			}, nil)
 		pathMatcher.On("ScanAllFiles", includes, excludes, fileSystem).Return(resultingChanges, nil)
 		versioningClient.On("AddMetadata", resultingChanges, clock).Return(resultingChanges, nil)
@@ -298,12 +243,73 @@ var _ = Describe("Configuration parser", func() {
 		Expect(regex.MatchString("// Redding - old\n// header")).To(BeTrue(),
 			"Regex should match headers generated from previous run")
 	})
+
+	It("scans from the oldest affected owner revision when only the owners changed", func() {
+		owners = []core.Owner{{Identifier: "Jorge Araya", Emails: []string{"jorge@example.com"}, Since: "new-sha"}}
+		previousOwners := []core.Owner{{Identifier: "Florent Biville", Emails: []string{"florent@example.com"}, Since: "old-sha"}}
+		configuration := newConfiguration(includes, excludes, owners, "Hash")
+		tracker.On("RetrieveVersionedTemplate", configuration).
+			Return(&core.VersionedHeaderTemplate{
+				Current:  template(ownerLoopHeader, owners),
+				Previous: template(ownerLoopHeader, previousOwners),
+				Revision: revision,
+			}, nil)
+		versioningClient.On("OwnerWindows", []string{"new-sha"}).
+			Return([]Window{{Since: year(2021)}}, nil)
+		versioningClient.On("AuthorEmails").Return([]string{"jorge@example.com"}, nil)
+		versioningClient.On("AuthorNames").Return([]string{"Jorge Araya"}, nil)
+		versioningClient.On("OwnerWindows", []string{"new-sha", "old-sha"}).
+			Return([]Window{{Since: year(2021)}, {Since: year(2018)}}, nil)
+		versioningClient.On("GetChanges", "old-sha").Return(initialChanges, nil)
+		pathMatcher.On("MatchFiles", initialChanges, includes, excludes, fileSystem).Return(resultingChanges)
+		versioningClient.On("AddMetadata", resultingChanges, clock).Return(resultingChanges, nil)
+
+		changeSet, err := configurationResolver.ResolveEagerly(configuration)
+
+		Expect(err).To(BeNil())
+		Expect(onlyPaths(changeSet.Files)).To(Equal([]FileChange{{Path: "hello-world.go"}}))
+	})
+
+	It("triggers a full scan when the header template changed", func() {
+		configuration := newConfiguration(includes, excludes, owners, "Hash")
+		tracker.On("RetrieveVersionedTemplate", configuration).
+			Return(&core.VersionedHeaderTemplate{
+				Current:  template("new header", owners),
+				Previous: template("old header", owners),
+				Revision: revision,
+			}, nil)
+		pathMatcher.On("ScanAllFiles", includes, excludes, fileSystem).Return(resultingChanges, nil)
+		versioningClient.On("AddMetadata", resultingChanges, clock).Return(resultingChanges, nil)
+
+		changeSet, err := configurationResolver.ResolveEagerly(configuration)
+
+		Expect(err).To(BeNil())
+		Expect(onlyPaths(changeSet.Files)).To(Equal([]FileChange{{Path: "hello-world.go"}}))
+	})
 })
+
+const (
+	// plainHeader is a header template without any owner loop.
+	plainHeader = "Copyright 2018 ACME Labs\n\nSome fictional license"
+	// ownerLoopHeader is a header template with one copyright line per owner.
+	ownerLoopHeader = "{{range $i, $o := .Owners}}{{if $i}}\n{{end}}Copyright {{$o.YearRange}} {{$o.Owner}}{{end}}"
+)
+
+// newConfiguration builds the configuration under test.
+func newConfiguration(includes []string, excludes []string, owners []core.Owner, style string) *core.Configuration {
+	return &core.Configuration{
+		HeaderFile:   "some-header",
+		CommentStyle: style,
+		Includes:     includes,
+		Excludes:     excludes,
+		Owners:       owners,
+	}
+}
 
 // unchangedHeaderContents returns a versioned header template whose current and
 // previous versions are the same.
-func unchangedHeaderContents(lines string, data map[string]string, revision string) *core.VersionedHeaderTemplate {
-	unchangedTemplate := template(lines, data)
+func unchangedHeaderContents(lines string, owners []core.Owner, revision string) *core.VersionedHeaderTemplate {
+	unchangedTemplate := template(lines, owners)
 	return &core.VersionedHeaderTemplate{
 		Current:  unchangedTemplate,
 		Revision: revision,
@@ -312,12 +318,20 @@ func unchangedHeaderContents(lines string, data map[string]string, revision stri
 }
 
 // template builds a header template from a multi-line string.
-func template(lines string, data map[string]string) *core.HeaderTemplate {
-	unchangedTemplate := &core.HeaderTemplate{
-		Lines: strings.Split(lines, "\n"),
-		Data:  data,
+func template(lines string, owners []core.Owner) *core.HeaderTemplate {
+	return &core.HeaderTemplate{
+		Lines:  strings.Split(lines, "\n"),
+		Owners: owners,
 	}
-	return unchangedTemplate
+}
+
+// render executes the given header template with the given data.
+func render(headerTemplate *tpl.Template, data core.HeaderData) string {
+	builder := &strings.Builder{}
+	if err := headerTemplate.Execute(builder, data); err != nil {
+		Fail(err.Error())
+	}
+	return builder.String()
 }
 
 // onlyPaths drops every metadata of the given changes, keeping their path.

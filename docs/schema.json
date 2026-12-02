@@ -48,7 +48,16 @@
         "properties": {
           "identifier": {
             "type": "string",
-            "description": "String that identifies the owner"
+            "description": "String that identifies the owner, as printed in the license header"
+          },
+          "emails": {
+            "type": "array",
+            "description": "Emails the owner commits with; used to attribute commits, never printed in the header",
+            "items": {
+              "type": "string",
+              "format": "email"
+            },
+            "minItems": 1
           },
           "since": {
             "type": "string",
@@ -57,6 +66,7 @@
         },
         "required": [
           "identifier",
+          "emails",
           "since"
         ]
       },
@@ -69,14 +79,21 @@
         "type": "object",
         "properties": {
           "owner": {
+            "type": "string",
             "$comment": "owner is filled in by remedy and cannot be set",
             "not": {}
           },
+          "emails": {
+            "$comment": "emails are filled in by remedy and cannot be set",
+            "not": {}
+          },
           "yearStart": {
+            "type": "string",
             "$comment": "yearStart is filled in by remedy and cannot be set",
             "not": {}
           },
           "yearEnd": {
+            "type": "string",
             "$comment": "yearEnd is filled in by remedy and cannot be set",
             "not": {}
           }

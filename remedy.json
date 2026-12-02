@@ -3,7 +3,15 @@
   "style": "SlashStar",
   "includes": ["**/*.go"],
   "excludes": ["vendor/**/*", "**/*_mocks/**/*"],
-  "data": {
-    "Owner": "Florent Biville (@fbiville)"
-  }
+  "owners": [
+    {
+      "identifier": "Florent Biville (@fbiville)",
+      "emails": [
+        "fbiville@pivotal.io",
+        "florent.biville@gmail.com",
+        "445792+fbiville@users.noreply.github.com"
+      ],
+      "since": "74bf69c"
+    }
+  ]
 }

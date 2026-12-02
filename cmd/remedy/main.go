@@ -47,7 +47,7 @@ func main() {
 		ExecutionTracker: executionTracker,
 		PathMatcher:      &fs.ZglobPathMatcher{},
 	}
-	remedy := &core.Remedy{Fs: fileSystem}
+	remedy := &core.Remedy{Fs: fileSystem, Clock: environment.Clock}
 	// dependency graph - end
 
 	configFile, configuration := loadConfiguration(configLoader, configurationResolver)

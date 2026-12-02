@@ -17,14 +17,16 @@
 package core_test
 
 import (
+	"os"
+	"regexp"
+	tpl "text/template"
+
 	"github.com/elzorrorebelde/remedy/internal/pkg/core"
 	"github.com/elzorrorebelde/remedy/internal/pkg/fs"
 	"github.com/elzorrorebelde/remedy/internal/pkg/fs_mocks"
 	"github.com/elzorrorebelde/remedy/internal/pkg/vcs"
 	. "github.com/onsi/ginkgo"
 	. "github.com/onsi/gomega"
-	"os"
-	"regexp"
 )
 
 var _ = Describe("Remedy", func() {
@@ -43,7 +45,7 @@ var _ = Describe("Remedy", func() {
 		fileReader = new(fs_mocks.FileReader)
 		fileWriter = new(fs_mocks.FileWriter)
 		fileSystem = &fs.FileSystem{FileWriter: fileWriter, FileReader: fileReader}
-		remedy = &core.Remedy{Fs: fileSystem}
+		remedy = &core.Remedy{Fs: fileSystem, Clock: FakeClock{}}
 		delimiter = "\n\n"
 	})
 
@@ -69,9 +71,9 @@ var _ = Describe("Remedy", func() {
 		fakeFile.On("Close").Return(nil).Once()
 
 		configuration := core.ChangeSet{
-			HeaderRegex:    getRegex("some multi-line header", "with some text"),
-			HeaderContents: header,
-			Files:          []vcs.FileChange{{Path: fileName}},
+			HeaderRegex: getRegex("some multi-line header", "with some text"),
+			Template:    parse("// some multi-line header \n// with some text"),
+			Files:       []vcs.FileChange{{Path: fileName}},
 		}
 
 		remedy.Run(&configuration)
@@ -98,35 +100,83 @@ var _ = Describe("Remedy", func() {
 		fakeFile.On("Close").Return(nil).Once()
 
 		configuration := core.ChangeSet{
-			HeaderRegex:    getRegex("some multi-line header", "with some text"),
-			HeaderContents: newHeader,
-			Files:          []vcs.FileChange{{Path: fileName}},
+			HeaderRegex: getRegex("some multi-line header", "with some text"),
+			Template:    parse("/*\n* some multi-line header\n* with some text\n*/"),
+			Files:       []vcs.FileChange{{Path: fileName}},
 		}
 
 		remedy.Run(&configuration)
 	})
 
-	It("updates the header according to the header parameters", func() {
-		oldHeader := "// some multi-line header \n// with some text from Soloing Inc."
-		newHeader := "// some multi-line header \n// with some text from Pairing Corp."
+	It("writes one copyright line per owner with the years of its commits", func() {
+		newHeader := "// Copyright 2018-2019 Florent Biville\n// Copyright 2021-2026 Jorge Araya"
 		fakeFile := new(fs_mocks.File)
-		commentlessContents := "hello\nworld"
+		fileContents := "hello\nworld"
 		fileName := "some-file-1"
 		fileReader.On("Read", fileName).
-			Return([]byte(oldHeader+delimiter+commentlessContents), nil).
+			Return([]byte(fileContents), nil).
 			Once()
 		fileWriter.On("Open", fileName, os.O_WRONLY|os.O_TRUNC, os.ModeAppend).
 			Return(fakeFile, nil).
 			Once()
-		fakeFile.On(
-			"Write",
-			[]byte(newHeader+delimiter+commentlessContents)).Return(nil).Once()
+		fakeFile.On("Write", []byte(newHeader+delimiter+fileContents)).Return(nil).Once()
 		fakeFile.On("Close").Return(nil).Once()
 
 		configuration := core.ChangeSet{
-			HeaderRegex:    getRegex("some multi-line header", "with some text from {{.Company}}"),
-			HeaderContents: newHeader,
-			Files:          []vcs.FileChange{{Path: fileName}},
+			HeaderRegex: getRegex("Copyright {{.YearRange}} {{.Owner}}"),
+			Template:    parse("{{range $i, $o := .Owners}}{{if $i}}\n{{end}}// Copyright {{$o.YearRange}} {{$o.Owner}}{{end}}"),
+			Owners: []core.Owner{
+				{Identifier: "Florent Biville", Emails: []string{"florent@example.com"}, Since: "old-sha"},
+				{Identifier: "Jorge Araya", Emails: []string{"jorge@example.com"}, Since: "new-sha"},
+			},
+			Windows: []vcs.Window{{Since: year(2018), Until: year(2021)}, {Since: year(2021)}},
+			Files: []vcs.FileChange{{
+				Path:            fileName,
+				CreationYear:    2018,
+				LastEditionYear: 2026,
+				Commits: []vcs.Commit{
+					{Timestamp: year(2026), Email: "jorge@example.com"},
+					{Timestamp: year(2021), Email: "jorge@example.com"},
+					{Timestamp: year(2019), Email: "florent@example.com"},
+					{Timestamp: year(2018), Email: "florent@example.com"},
+				},
+			}},
+		}
+
+		remedy.Run(&configuration)
+	})
+
+	It("does not write the copyright line of an owner without commits in the file", func() {
+		newHeader := "// Copyright 2018-2019 Florent Biville"
+		fakeFile := new(fs_mocks.File)
+		fileContents := "hello\nworld"
+		fileName := "some-file-1"
+		fileReader.On("Read", fileName).
+			Return([]byte(fileContents), nil).
+			Once()
+		fileWriter.On("Open", fileName, os.O_WRONLY|os.O_TRUNC, os.ModeAppend).
+			Return(fakeFile, nil).
+			Once()
+		fakeFile.On("Write", []byte(newHeader+delimiter+fileContents)).Return(nil).Once()
+		fakeFile.On("Close").Return(nil).Once()
+
+		configuration := core.ChangeSet{
+			HeaderRegex: getRegex("Copyright {{.YearRange}} {{.Owner}}"),
+			Template:    parse("{{range $i, $o := .Owners}}{{if $i}}\n{{end}}// Copyright {{$o.YearRange}} {{$o.Owner}}{{end}}"),
+			Owners: []core.Owner{
+				{Identifier: "Florent Biville", Emails: []string{"florent@example.com"}, Since: "old-sha"},
+				{Identifier: "Jorge Araya", Emails: []string{"jorge@example.com"}, Since: "new-sha"},
+			},
+			Windows: []vcs.Window{{Since: year(2018), Until: year(2021)}, {Since: year(2021)}},
+			Files: []vcs.FileChange{{
+				Path:            fileName,
+				CreationYear:    2018,
+				LastEditionYear: 2019,
+				Commits: []vcs.Commit{
+					{Timestamp: year(2019), Email: "florent@example.com"},
+					{Timestamp: year(2018), Email: "florent@example.com"},
+				},
+			}},
 		}
 
 		remedy.Run(&configuration)
@@ -149,9 +199,9 @@ var _ = Describe("Remedy", func() {
 		fakeFile.On("Close").Return(nil).Once()
 
 		configuration := core.ChangeSet{
-			HeaderRegex:    getRegex("some multi-line header from {{.Year}}", "with some text"),
-			HeaderContents: header,
-			Files:          []vcs.FileChange{{Path: fileName, CreationYear: 2022}},
+			HeaderRegex: getRegex("some multi-line header from {{.YearRange}}", "with some text"),
+			Template:    parse("// some multi-line header from {{.YearRange}}\n// with some text"),
+			Files:       []vcs.FileChange{{Path: fileName, CreationYear: 2022}},
 		}
 
 		remedy.Run(&configuration)
@@ -174,9 +224,9 @@ var _ = Describe("Remedy", func() {
 		fakeFile.On("Close").Return(nil).Once()
 
 		configuration := core.ChangeSet{
-			HeaderRegex:    getRegex("some multi-line header from {{.Year}}", "with some text"),
-			HeaderContents: header,
-			Files:          []vcs.FileChange{{Path: fileName, CreationYear: 2022, LastEditionYear: 2034}},
+			HeaderRegex: getRegex("some multi-line header from {{.YearRange}}", "with some text"),
+			Template:    parse("// some multi-line header from {{.YearRange}}\n// with some text"),
+			Files:       []vcs.FileChange{{Path: fileName, CreationYear: 2022, LastEditionYear: 2034}},
 		}
 
 		remedy.Run(&configuration)
@@ -199,9 +249,9 @@ var _ = Describe("Remedy", func() {
 		fakeFile.On("Close").Return(nil).Once()
 
 		configuration := core.ChangeSet{
-			HeaderRegex:    getRegex("some multi-line header from {{.Year}}", "with some text"),
-			HeaderContents: header,
-			Files:          []vcs.FileChange{{Path: fileName, CreationYear: 2022, LastEditionYear: 2022}},
+			HeaderRegex: getRegex("some multi-line header from {{.YearRange}}", "with some text"),
+			Template:    parse("// some multi-line header from {{.YearRange}}\n// with some text"),
+			Files:       []vcs.FileChange{{Path: fileName, CreationYear: 2022, LastEditionYear: 2022}},
 		}
 
 		remedy.Run(&configuration)
@@ -224,9 +274,9 @@ var _ = Describe("Remedy", func() {
 		fakeFile.On("Close").Return(nil).Once()
 
 		configuration := core.ChangeSet{
-			HeaderRegex:    getRegex("some multi-line header from {{.StartYear}}-present", "with some text"),
-			HeaderContents: header,
-			Files:          []vcs.FileChange{{Path: fileName, CreationYear: 2022, LastEditionYear: 2034}},
+			HeaderRegex: getRegex("some multi-line header from {{.StartYear}}-present", "with some text"),
+			Template:    parse("// some multi-line header from {{.StartYear}}-present\n// with some text"),
+			Files:       []vcs.FileChange{{Path: fileName, CreationYear: 2022, LastEditionYear: 2034}},
 		}
 
 		remedy.Run(&configuration)
@@ -253,9 +303,9 @@ var _ = Describe("Remedy", func() {
 		fakeFile.On("Close").Return(nil).Once()
 
 		configuration := core.ChangeSet{
-			HeaderRegex:    getRegex("some header {{.Year}} and stuff"),
-			HeaderContents: newHeader,
-			Files:          []vcs.FileChange{{Path: fileName, CreationYear: 2022, LastEditionYear: 2024}},
+			HeaderRegex: getRegex("some header {{.YearRange}} and stuff"),
+			Template:    parse("// some header {{.YearRange}} and stuff"),
+			Files:       []vcs.FileChange{{Path: fileName, CreationYear: 2022, LastEditionYear: 2024}},
 		}
 
 		remedy.Run(&configuration)
@@ -279,9 +329,9 @@ var _ = Describe("Remedy", func() {
 		fakeFile.On("Close").Return(nil).Once()
 
 		configuration := core.ChangeSet{
-			HeaderRegex:    getRegex("Copyright {{.Year}} {{.Company}}"),
-			HeaderContents: newHeader,
-			Files:          []vcs.FileChange{{Path: fileName, CreationYear: 2016, LastEditionYear: 2022}},
+			HeaderRegex: getRegex("Copyright {{.YearRange}} {{.Owner}}"),
+			Template:    parse("// Copyright {{.YearRange}} ACME"),
+			Files:       []vcs.FileChange{{Path: fileName, CreationYear: 2016, LastEditionYear: 2022}},
 		}
 
 		remedy.Run(&configuration)
@@ -316,6 +366,11 @@ var _ = Describe("Remedy", func() {
 		Expect(endYear).To(Equal(2018))
 	})
 })
+
+// parse compiles the given header template.
+func parse(lines string) *tpl.Template {
+	return tpl.Must(tpl.New("header").Option("missingkey=error").Parse(lines))
+}
 
 // getRegex compiles the header detection regexp for the given header lines.
 func getRegex(headerLines ...string) *regexp.Regexp {

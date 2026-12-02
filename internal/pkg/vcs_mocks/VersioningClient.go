@@ -105,6 +105,116 @@ func (_c *VersioningClient_AddMetadata_Call) RunAndReturn(run func(changes []vcs
 	return _c
 }
 
+// AuthorEmails provides a mock function for the type VersioningClient
+func (_mock *VersioningClient) AuthorEmails() ([]string, error) {
+	ret := _mock.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for AuthorEmails")
+	}
+
+	var r0 []string
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func() ([]string, error)); ok {
+		return returnFunc()
+	}
+	if returnFunc, ok := ret.Get(0).(func() []string); ok {
+		r0 = returnFunc()
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]string)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func() error); ok {
+		r1 = returnFunc()
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// VersioningClient_AuthorEmails_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'AuthorEmails'
+type VersioningClient_AuthorEmails_Call struct {
+	*mock.Call
+}
+
+// AuthorEmails is a helper method to define mock.On call
+func (_e *VersioningClient_Expecter) AuthorEmails() *VersioningClient_AuthorEmails_Call {
+	return &VersioningClient_AuthorEmails_Call{Call: _e.mock.On("AuthorEmails")}
+}
+
+func (_c *VersioningClient_AuthorEmails_Call) Run(run func()) *VersioningClient_AuthorEmails_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run()
+	})
+	return _c
+}
+
+func (_c *VersioningClient_AuthorEmails_Call) Return(strings []string, err error) *VersioningClient_AuthorEmails_Call {
+	_c.Call.Return(strings, err)
+	return _c
+}
+
+func (_c *VersioningClient_AuthorEmails_Call) RunAndReturn(run func() ([]string, error)) *VersioningClient_AuthorEmails_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// AuthorNames provides a mock function for the type VersioningClient
+func (_mock *VersioningClient) AuthorNames() ([]string, error) {
+	ret := _mock.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for AuthorNames")
+	}
+
+	var r0 []string
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func() ([]string, error)); ok {
+		return returnFunc()
+	}
+	if returnFunc, ok := ret.Get(0).(func() []string); ok {
+		r0 = returnFunc()
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]string)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func() error); ok {
+		r1 = returnFunc()
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// VersioningClient_AuthorNames_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'AuthorNames'
+type VersioningClient_AuthorNames_Call struct {
+	*mock.Call
+}
+
+// AuthorNames is a helper method to define mock.On call
+func (_e *VersioningClient_Expecter) AuthorNames() *VersioningClient_AuthorNames_Call {
+	return &VersioningClient_AuthorNames_Call{Call: _e.mock.On("AuthorNames")}
+}
+
+func (_c *VersioningClient_AuthorNames_Call) Run(run func()) *VersioningClient_AuthorNames_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run()
+	})
+	return _c
+}
+
+func (_c *VersioningClient_AuthorNames_Call) Return(strings []string, err error) *VersioningClient_AuthorNames_Call {
+	_c.Call.Return(strings, err)
+	return _c
+}
+
+func (_c *VersioningClient_AuthorNames_Call) RunAndReturn(run func() ([]string, error)) *VersioningClient_AuthorNames_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // GetChanges provides a mock function for the type VersioningClient
 func (_mock *VersioningClient) GetChanges(revision string) ([]vcs.FileChange, error) {
 	ret := _mock.Called(revision)
@@ -209,6 +319,68 @@ func (_c *VersioningClient_GetClient_Call) Return(vcs1 vcs.Vcs) *VersioningClien
 }
 
 func (_c *VersioningClient_GetClient_Call) RunAndReturn(run func() vcs.Vcs) *VersioningClient_GetClient_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// OwnerWindows provides a mock function for the type VersioningClient
+func (_mock *VersioningClient) OwnerWindows(since []string) ([]vcs.Window, error) {
+	ret := _mock.Called(since)
+
+	if len(ret) == 0 {
+		panic("no return value specified for OwnerWindows")
+	}
+
+	var r0 []vcs.Window
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func([]string) ([]vcs.Window, error)); ok {
+		return returnFunc(since)
+	}
+	if returnFunc, ok := ret.Get(0).(func([]string) []vcs.Window); ok {
+		r0 = returnFunc(since)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]vcs.Window)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func([]string) error); ok {
+		r1 = returnFunc(since)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// VersioningClient_OwnerWindows_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'OwnerWindows'
+type VersioningClient_OwnerWindows_Call struct {
+	*mock.Call
+}
+
+// OwnerWindows is a helper method to define mock.On call
+//   - since []string
+func (_e *VersioningClient_Expecter) OwnerWindows(since interface{}) *VersioningClient_OwnerWindows_Call {
+	return &VersioningClient_OwnerWindows_Call{Call: _e.mock.On("OwnerWindows", since)}
+}
+
+func (_c *VersioningClient_OwnerWindows_Call) Run(run func(since []string)) *VersioningClient_OwnerWindows_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 []string
+		if args[0] != nil {
+			arg0 = args[0].([]string)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *VersioningClient_OwnerWindows_Call) Return(windows []vcs.Window, err error) *VersioningClient_OwnerWindows_Call {
+	_c.Call.Return(windows, err)
+	return _c
+}
+
+func (_c *VersioningClient_OwnerWindows_Call) RunAndReturn(run func(since []string) ([]vcs.Window, error)) *VersioningClient_OwnerWindows_Call {
 	_c.Call.Return(run)
 	return _c
 }

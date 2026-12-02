@@ -36,17 +36,47 @@ const (
 // template field ({{.Foo}}) matches any value, which makes the regexp usable to
 // detect the header written by a previous execution of remedy.
 func ComputeHeaderDetectionRegex(lines []string) string {
+	return ComputeHeaderDetectionRegexWithLoop(lines, -1, -1)
+}
+
+// ComputeHeaderDetectionRegexWithLoop builds a single regexp matching any
+// commented rendering of the given header lines, where the lines in the half-open
+// range [from, to) may be rendered any number of times, including zero. That is
+// what a loop over the owners of the project does: every file lists only the
+// owners which have commits in it.
+func ComputeHeaderDetectionRegexWithLoop(lines []string, from int, to int) string {
 	styles := extractValues(SupportedStyleCatalog())
-	matchingLines := make([]string, 0, len(lines))
-	for _, line := range lines {
-		if line != "" {
-			matchingLines = append(matchingLines, MatchingLine(line, styles))
+	fragments := make([]string, 0, len(lines))
+	repeated := ""
+	insertAt := -1
+	for index, line := range lines {
+		if line == "" {
+			continue
 		}
+		fragment := MatchingLine(line, styles)
+		if from >= 0 && index >= from && index < to {
+			if insertAt < 0 {
+				insertAt = len(fragments)
+			}
+			repeated += fragment
+			continue
+		}
+		fragments = append(fragments, fragment)
+	}
+	if repeated != "" {
+		if insertAt < 0 {
+			insertAt = 0
+		}
+		withGroup := make([]string, 0, len(fragments)+1)
+		withGroup = append(withGroup, fragments[:insertAt]...)
+		withGroup = append(withGroup, "(?:"+repeated+")*")
+		withGroup = append(withGroup, fragments[insertAt:]...)
+		fragments = withGroup
 	}
 	return Flags() +
 		OpeningLine(styles) +
 		commentedEmptyLine(styles) +
-		strings.Join(matchingLines, commentedEmptyLine(styles)) +
+		strings.Join(fragments, commentedEmptyLine(styles)) +
 		commentedEmptyLine(styles) +
 		ClosingLine(styles)
 }
