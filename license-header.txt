@@ -1,4 +1,5 @@
-Copyright {{.YearRange}} {{.Owner}}
+{{range $index, $owner := .Owners}}{{if $index}}
+{{end}}Copyright {{$owner.YearRange}} {{$owner.Owner}}{{end}}
 
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.

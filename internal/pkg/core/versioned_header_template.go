@@ -16,7 +16,11 @@
 
 package core
 
-import "github.com/elzorrorebelde/remedy/internal/pkg/helper"
+import (
+	"reflect"
+
+	"github.com/elzorrorebelde/remedy/internal/pkg/helper"
+)
 
 type VersionedHeaderTemplate struct {
 	Current  *HeaderTemplate
@@ -25,9 +29,17 @@ type VersionedHeaderTemplate struct {
 }
 
 // RequiresFullScan reports whether the previous execution cannot be trusted: it
-// either has no revision, different header lines or different data keys.
+// either has no revision, different header lines or different template data.
 func (t VersionedHeaderTemplate) RequiresFullScan() bool {
 	return t.Revision == "" ||
 		!helper.SliceEqual(t.Current.Lines, t.Previous.Lines) ||
-		!helper.SliceEqual(helper.Keys(t.Current.Data), helper.Keys(t.Previous.Data))
+		!reflect.DeepEqual(t.Current.Data, t.Previous.Data)
+}
+
+// OwnersChanged reports whether the declared owners differ from the previous
+// execution. That shifts the copyright years attributed to every file, because
+// inserting an owner in the middle of the list shortens the property window of
+// the previous ones.
+func (t VersionedHeaderTemplate) OwnersChanged() bool {
+	return !reflect.DeepEqual(t.Current.Owners, t.Previous.Owners)
 }

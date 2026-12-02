@@ -17,9 +17,11 @@
 package core
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"sort"
 	"strings"
 
 	"github.com/elzorrorebelde/remedy/internal/pkg/fs"
@@ -112,4 +114,55 @@ func description(field interface{}, validationError json_schema.ResultError) str
 		}
 	}
 	return validationError.Description()
+}
+
+// UnmarshalJSON decodes a configuration. The `data` field accepts both its
+// current format (an array of owner entries) and the legacy one (an object of
+// template parameters), so that execution trackers written by previous versions
+// keep being readable.
+func (configuration *Configuration) UnmarshalJSON(payload []byte) error {
+	type plainConfiguration Configuration
+	auxiliary := struct {
+		Data json.RawMessage `json:"data"`
+		*plainConfiguration
+	}{plainConfiguration: (*plainConfiguration)(configuration)}
+	if err := json.Unmarshal(payload, &auxiliary); err != nil {
+		return err
+	}
+	entries, err := decodeOwnerData(auxiliary.Data)
+	if err != nil {
+		return err
+	}
+	configuration.TemplateData = entries
+	return nil
+}
+
+// decodeOwnerData decodes the `data` field, which is either an array of owner
+// entries or a legacy object of template parameters.
+func decodeOwnerData(payload json.RawMessage) ([]OwnerData, error) {
+	trimmed := bytes.TrimSpace(payload)
+	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
+		return nil, nil
+	}
+	if trimmed[0] == '[' {
+		var entries []OwnerData
+		if err := json.Unmarshal(trimmed, &entries); err != nil {
+			return nil, err
+		}
+		return entries, nil
+	}
+	var legacy map[string]string
+	if err := json.Unmarshal(trimmed, &legacy); err != nil {
+		return nil, err
+	}
+	keys := make([]string, 0, len(legacy))
+	for key := range legacy {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	entries := make([]OwnerData, 0, len(legacy))
+	for _, key := range keys {
+		entries = append(entries, OwnerData{Owner: legacy[key]})
+	}
+	return entries, nil
 }

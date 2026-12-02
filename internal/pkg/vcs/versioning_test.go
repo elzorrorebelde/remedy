@@ -105,18 +105,18 @@ A	license-header.txt
 		)
 
 		BeforeEach(func() {
-			logArguments = []string{"--follow", "--name-status", "--format=%at", "--"}
+			logArguments = []string{"--follow", "--name-status", "--format=%at %ae %an", "--"}
 			fakeTime = FakeTime{timestamp: fakeNow}
 		})
 
 		It("retrieves the first and last commit years", func() {
-			vcsMock.On("Log", append(logArguments, "somefile.go")).Return(`1537974554
+			vcsMock.On("Log", append(logArguments, "somefile.go")).Return(`1537974554 florent@example.com Florent Biville
 
 M	somefile.go
-1537844925
+1537844925 jorge@example.com Jorge Araya
 
 M	somefile.go
-1499817600
+1499817600 florent@example.com Florent Biville
 
 A	cmd/commands/ginkgo_suite_test.go
 `, nil)
@@ -126,6 +126,25 @@ A	cmd/commands/ginkgo_suite_test.go
 			Expect(err).To(BeNil())
 			Expect(history.CreationYear).To(Equal(2017))
 			Expect(history.LastEditionYear).To(Equal(2018))
+			Expect(history.Commits).To(Equal([]Commit{
+				{Timestamp: 1537974554, Email: "florent@example.com", Author: "Florent Biville"},
+				{Timestamp: 1537844925, Email: "jorge@example.com", Author: "Jorge Araya"},
+				{Timestamp: 1499817600, Email: "florent@example.com", Author: "Florent Biville"},
+			}))
+		})
+
+		It("keeps the author email and year of every commit", func() {
+			vcsMock.On("Log", append(logArguments, "somefile.go")).Return(`405561600 jorge@example.com Jorge Araya
+
+A	somefile.go
+`, nil)
+
+			history, err := GetFileHistory(vcs, "somefile.go", fakeTime)
+
+			Expect(err).To(BeNil())
+			Expect(history.Commits).To(HaveLen(1))
+			Expect(history.Commits[0].Email).To(Equal("jorge@example.com"))
+			Expect(history.Commits[0].Year()).To(Equal(1982))
 		})
 
 		It("returns current year for unversioned files", func() {
@@ -140,7 +159,7 @@ A	cmd/commands/ginkgo_suite_test.go
 		})
 
 		It("returns the commit year for both creation and last edition year when file has been committed only once", func() {
-			vcsMock.On("Log", append(logArguments, "somefile.go")).Return(`405561600
+			vcsMock.On("Log", append(logArguments, "somefile.go")).Return(`405561600 jorge@example.com Jorge Araya
 
 A	somefile.go
 `, nil)
@@ -153,10 +172,10 @@ A	somefile.go
 
 		It("ignores commits which are pure renames", func() {
 			vcsMock.On("Log", append(logArguments, "pkg/core/ginkgo_suite_test.go")).
-				Return(`1551657600
+				Return(`1551657600 florent@example.com Florent Biville
 
 R100	cmd/commands/ginkgo_suite_test.go	pkg/core/ginkgo_suite_test.go
-1531499156
+1531499156 florent@example.com Florent Biville
 
 A	cmd/commands/ginkgo_suite_test.go
 `, nil)
@@ -169,10 +188,10 @@ A	cmd/commands/ginkgo_suite_test.go
 
 		It("ignores commits which are pure copies", func() {
 			vcsMock.On("Log", append(logArguments, "pkg/core/ginkgo_suite_test.go")).
-				Return(`1551657600
+				Return(`1551657600 florent@example.com Florent Biville
 
 C100	cmd/commands/ginkgo_suite_test.go	pkg/core/ginkgo_suite_test.go
-1531499156
+1531499156 florent@example.com Florent Biville
 
 A	cmd/commands/ginkgo_suite_test.go
 `, nil)

@@ -13,16 +13,21 @@ By default, `remedy` looks for a configuration file named `remedy.json` in the d
   "style": "SlashStar",
   "includes": ["**/*.go"],
   "excludes": ["vendor/**/*"],
-  "data": {
-    "Owner": "The original author or authors"
-  }
+  "owners": [
+    {
+      "identifier": "The original author",
+      "emails": ["the-original-author@example.com"],
+      "since": "0123abc"
+    }
+  ]
 }
 ```
 
-`license-header.txt` (note the absence of `YearRange` parameter in the configuration file):
+`license-header.txt` (note the absence of any copyright year in the configuration file):
 
-```
-Copyright {{.YearRange}} {{.Owner}}
+```text
+{{range .Owners}}Copyright {{.YearRange}} {{.Owner}}
+{{end}}
 
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
@@ -97,9 +102,24 @@ In layman's terms, here are all the possible settings:
 | `style`      | string                  | **[required]** Comment style to apply. Supported values (case-insensitive): `SlashStar`, `SlashSlash`, `Hash`, `DashDash`, `SemiColon`, `Rem`, `SlashStarStar`, `Xml`, `SingleQuote`. The complete list is defined in the [schema](https://raw.githubusercontent.com/elzorrorebelde/remedy/master/docs/schema.json). |
 | `includes`   | array of strings        | **[required, min size=1]** File globs to include (`*` and `**` are supported)                                                                                                                                                                                                                                        |
 | `excludes`   | array of strings        | File globs to exclude (`*` and `**` are supported)                                                                                                                                                                                                                                                                   |
-| `data`       | map of string to string | Key-value pairs, matching the parameters used in `headerFile` except for the reserved parameters (see below section).                                                                                                                                                                                                |
+| `owners`     | array of objects        | **[required, min size=1]** Who has owned the project and when, in order. Every owner has an `identifier` (printed in the header), the `emails` they commit with (used to attribute commits, never printed) and the `since` revision from which they own the project.                                                                                                                  |
+| `data`       | array of objects        | Read-only: `remedy` fills it in from `owners` and the commit history. The header gets one entry per owner with commits in the file, and the ones without commits are omitted.                                                                                                                                          |
+
+#### Header parameters
+
+The template is rendered with `.Owners`, one entry per owner that has commits in the file with `.Owner` (the `identifier`),
+`.YearStart`, `.YearEnd` and `.YearRange` (a single year when both bounds are the same):
+
+```text
+{{range .Owners}}Copyright {{.YearRange}} {{.Owner}}
+{{end}}
+```
+
+An owner without commits in a file does not hold any copyright on it, so their line is omitted.
 
 #### Reserved parameters
+
+At the root of the template (outside the `.Owners` loop), these are the years of the whole file:
 
 - `{{.YearRange}}` (formerly `{{.Year}}`) is automatically substituted with either:
   - a single year if both years in the range are the same

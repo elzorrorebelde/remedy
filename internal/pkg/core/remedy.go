@@ -23,29 +23,28 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
-	tpl "text/template"
 
 	"github.com/elzorrorebelde/remedy/internal/pkg/fs"
+	"github.com/elzorrorebelde/remedy/internal/pkg/helper"
 	"github.com/elzorrorebelde/remedy/internal/pkg/vcs"
 )
 
 type Remedy struct {
-	Fs *fs.FileSystem
+	Fs    *fs.FileSystem
+	Clock helper.Clock
 }
 
 // Run updates the header of every file listed in the change set.
 func (remedy *Remedy) Run(config *ChangeSet) {
-	currentHeaderDetectionRegex := config.HeaderRegex
-	newHeaderTemplate := config.HeaderContents
 	for _, file := range config.Files {
-		remedy.UpdateFile(file, currentHeaderDetectionRegex, newHeaderTemplate)
+		remedy.UpdateFile(file, config)
 	}
 }
 
 // UpdateFile replaces the detected header of the given file with the rendered
 // one, keeping the start year it already declared when that year is earlier than
 // the first commit of the file.
-func (remedy *Remedy) UpdateFile(change vcs.FileChange, currentHeaderDetectionRegex *regexp.Regexp, newHeaderTemplate string) {
+func (remedy *Remedy) UpdateFile(change vcs.FileChange, config *ChangeSet) {
 	path := change.Path
 	bytes, err := remedy.Fs.FileReader.Read(path)
 	if err != nil {
@@ -53,14 +52,14 @@ func (remedy *Remedy) UpdateFile(change vcs.FileChange, currentHeaderDetectionRe
 	}
 
 	fileContents := string(bytes)
-	matchLocation := currentHeaderDetectionRegex.FindStringIndex(fileContents)
+	matchLocation := config.HeaderRegex.FindStringIndex(fileContents)
 	existingHeader := ""
 	if matchLocation != nil {
 		existingHeader = fileContents[matchLocation[0]:matchLocation[1]]
 		fileContents = strings.TrimLeft(fileContents[:matchLocation[0]]+fileContents[matchLocation[1]:], "\n")
 	}
 
-	finalHeaderContent, err := insertYears(newHeaderTemplate, &change, existingHeader)
+	finalHeaderContent, err := remedy.renderHeader(change, config, existingHeader)
 	if err != nil {
 		log.Fatalf("remedy execution error, cannot parse header for file %s\n\t%v", path, err)
 	}
@@ -68,30 +67,49 @@ func (remedy *Remedy) UpdateFile(change vcs.FileChange, currentHeaderDetectionRe
 	remedy.writeToFile(path, newContents)
 }
 
-// insertYears renders the header template with the copyright years computed for
-// the file.
-func insertYears(template string, change *vcs.FileChange, existingHeader string) (string, error) {
-	t, err := tpl.New("header-second-pass").Parse(template)
+// renderHeader renders the header template of the given file, with one copyright
+// line per owner that has commits in it.
+func (remedy *Remedy) renderHeader(change vcs.FileChange, config *ChangeSet, existingHeader string) (string, error) {
+	owners, attribution := ComputeOwnerSpans(change, config.Owners, config.Windows, existingHeader, remedy.clock())
+	if attribution.Degraded {
+		log.Printf("remedy warning, copyright years of %s computed by %s: declare the commit emails of its owners to avoid guessing", change.Path, attribution.Reason)
+	}
+
+	startYear, endYear, err := ComputeCopyrightYears(&change, existingHeader)
 	if err != nil {
 		return "", err
 	}
-	data := make(map[string]string)
-	startYear, endYear, err := ComputeCopyrightYears(change, existingHeader)
-	if err != nil {
-		return "", err
-	}
-	data["YearRange"] = strconv.Itoa(startYear)
-	data["StartYear"] = strconv.Itoa(startYear)
-	data["EndYear"] = strconv.Itoa(endYear)
-	if startYear != endYear {
-		data["YearRange"] = fmt.Sprintf("%d-%d", startYear, endYear)
-	}
+
 	builder := &strings.Builder{}
-	err = t.Execute(builder, data)
-	if err != nil {
+	data := HeaderData{
+		Owners:    owners,
+		StartYear: strconv.Itoa(startYear),
+		EndYear:   strconv.Itoa(endYear),
+		YearRange: collapsedYearRange(startYear, endYear),
+	}
+	if err := config.Template.Execute(builder, data); err != nil {
 		return "", err
 	}
 	return builder.String(), nil
+}
+
+// clock returns the clock to date unversioned files with.
+func (remedy *Remedy) clock() helper.Clock {
+	if remedy.Clock == nil {
+		return helper.SystemClock{}
+	}
+	return remedy.Clock
+}
+
+// collapsedYearRange returns a single year when both bounds are the same, a year
+// range otherwise.
+//
+// Visible for testing.
+func collapsedYearRange(startYear int, endYear int) string {
+	if startYear == endYear {
+		return strconv.Itoa(startYear)
+	}
+	return fmt.Sprintf("%d-%d", startYear, endYear)
 }
 
 // ComputeCopyrightYears returns the copyright year range of a file. A start year

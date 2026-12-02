@@ -64,7 +64,8 @@ var _ = Describe("The execution tracker", func() {
 		var (
 			currentHeaderFile     string
 			currentHeaderContents string
-			currentData           map[string]string
+			currentData           []core.OwnerData
+			currentOwners         []core.Owner
 			currentConfiguration  *core.Configuration
 
 			fakeRepositoryRoot string
@@ -75,10 +76,21 @@ var _ = Describe("The execution tracker", func() {
 			configurationPath := "/path/to/remedy.json"
 			currentHeaderFile = "current-header-file"
 			currentHeaderContents = "some\nheader"
-			currentData = map[string]string{"foo": "bar"}
+			currentData = []core.OwnerData{{
+				Owner:     "Florent Biville (@fbiville)",
+				Emails:    []string{"fbiville@pivotal.io"},
+				YearStart: "2018",
+				YearEnd:   "2019",
+			}}
+			currentOwners = []core.Owner{{
+				Identifier: "Florent Biville (@fbiville)",
+				Emails:     []string{"fbiville@pivotal.io"},
+				Since:      "74bf69c",
+			}}
 			currentConfiguration = &core.Configuration{
 				HeaderFile:   currentHeaderFile,
 				TemplateData: currentData,
+				Owners:       currentOwners,
 				Path:         &configurationPath,
 			}
 			fakeRepositoryRoot = "/path/to"
@@ -104,6 +116,7 @@ var _ = Describe("The execution tracker", func() {
 					Expect(versionedTemplate.Revision).To(BeEmpty())
 					Expect(versionedTemplate.Current).To(Equal(versionedTemplate.Previous))
 					Expect(versionedTemplate.Current.Data).To(Equal(currentData))
+					Expect(versionedTemplate.Current.Owners).To(Equal(currentOwners))
 					Expect(strings.Join(versionedTemplate.Current.Lines, "\n")).To(Equal(currentHeaderContents))
 				})
 			})
@@ -214,8 +227,10 @@ var _ = Describe("The execution tracker", func() {
 						Expect(err).NotTo(HaveOccurred())
 						Expect(versionedTemplate.Revision).To(Equal(lastExecutionRevision))
 						Expect(versionedTemplate.Current.Data).To(Equal(currentData))
+						Expect(versionedTemplate.Current.Owners).To(Equal(currentOwners))
+						Expect(versionedTemplate.Current.Owners).To(Equal(currentOwners))
 						Expect(strings.Join(versionedTemplate.Current.Lines, "\n")).To(Equal(currentHeaderContents))
-						Expect(versionedTemplate.Previous.Data).To(Equal(map[string]string{"some": "thing"}))
+						Expect(versionedTemplate.Previous.Data).To(Equal([]core.OwnerData{{Owner: "thing"}}))
 						Expect(strings.Join(versionedTemplate.Previous.Lines, "\n")).To(Equal(previousHeaderContents))
 					})
 				})
@@ -314,8 +329,10 @@ var _ = Describe("The execution tracker", func() {
 						Expect(err).NotTo(HaveOccurred())
 						Expect(versionedTemplate.Revision).To(Equal(lastExecutionRevision))
 						Expect(versionedTemplate.Current.Data).To(Equal(currentData))
+						Expect(versionedTemplate.Current.Owners).To(Equal(currentOwners))
+						Expect(versionedTemplate.Current.Owners).To(Equal(currentOwners))
 						Expect(strings.Join(versionedTemplate.Current.Lines, "\n")).To(Equal(currentHeaderContents))
-						Expect(versionedTemplate.Previous.Data).To(Equal(map[string]string{"some": "thing"}))
+						Expect(versionedTemplate.Previous.Data).To(Equal([]core.OwnerData{{Owner: "thing"}}))
 						Expect(strings.Join(versionedTemplate.Previous.Lines, "\n")).To(Equal(previousHeaderContents))
 					})
 				})
@@ -349,8 +366,10 @@ var _ = Describe("The execution tracker", func() {
 						Expect(err).NotTo(HaveOccurred())
 						Expect(versionedTemplate.Revision).To(Equal(lastExecutionRevision))
 						Expect(versionedTemplate.Current.Data).To(Equal(currentData))
+						Expect(versionedTemplate.Current.Owners).To(Equal(currentOwners))
+						Expect(versionedTemplate.Current.Owners).To(Equal(currentOwners))
 						Expect(strings.Join(versionedTemplate.Current.Lines, "\n")).To(Equal(currentHeaderContents))
-						Expect(versionedTemplate.Previous.Data).To(Equal(map[string]string{"Owner": "Florent Biville (@fbiville)"}))
+						Expect(versionedTemplate.Previous.Data).To(Equal([]core.OwnerData{{Owner: "Florent Biville (@fbiville)"}}))
 						Expect(strings.Join(versionedTemplate.Previous.Lines, "\n")).To(Equal(previousHeaderContents))
 					})
 				})

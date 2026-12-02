@@ -49,8 +49,9 @@ type ExecutionTracker interface {
 }
 
 type HeaderTemplate struct {
-	Lines []string
-	Data  map[string]string
+	Lines  []string
+	Data   []OwnerData
+	Owners []Owner
 }
 
 type ExecutionVcsTracker struct {
@@ -119,7 +120,7 @@ func (evt *ExecutionVcsTracker) readCurrentTemplate(configuration *Configuration
 	if err != nil {
 		return nil, err
 	}
-	return template(string(headerBytes), configuration.TemplateData), nil
+	return template(string(headerBytes), configuration.TemplateData, configuration.Owners), nil
 }
 
 // readFormerTemplate reads the header template and the revision of the previous
@@ -193,7 +194,7 @@ func (evt *ExecutionVcsTracker) readFormerTemplateByConfiguration(trackerContent
 	if err != nil {
 		return nil, fmt.Errorf("could not decode encoded header template: %w", err)
 	}
-	return template(string(previousHeader), previousConfiguration.TemplateData), nil
+	return template(string(previousHeader), previousConfiguration.TemplateData, previousConfiguration.Owners), nil
 }
 
 // readFormerTemplateByVersioning reads the configuration and the header template
@@ -231,7 +232,7 @@ func (evt *ExecutionVcsTracker) readFormerTemplateByVersioning(trackerContents s
 	if err != nil {
 		return nil, fmt.Errorf("cannot read former configuration's header at revision %s: %w", lastExecutionRevision, err)
 	}
-	return template(string(previousHeader), previousConfiguration.TemplateData), nil
+	return template(string(previousHeader), previousConfiguration.TemplateData, previousConfiguration.Owners), nil
 }
 
 // getLegacyExecutionConfigurationPath returns the configuration path recorded by
@@ -279,9 +280,10 @@ func matchValueByKeyInLine(key string, contents string) ([]string, error) {
 }
 
 // template builds a header template from raw file contents and its data.
-func template(contents string, data map[string]string) *HeaderTemplate {
+func template(contents string, data []OwnerData, owners []Owner) *HeaderTemplate {
 	return &HeaderTemplate{
-		Lines: strings.Split(contents, "\n"),
-		Data:  data,
+		Lines:  strings.Split(contents, "\n"),
+		Data:   data,
+		Owners: owners,
 	}
 }

@@ -40,32 +40,72 @@
         "type": "string"
       }
     },
+    "owners": {
+      "type": "array",
+      "description": "People that has own the project",
+      "items": {
+        "type": "object",
+        "properties": {
+          "identifier": {
+            "type": "string",
+            "description": "String that identifies the owner, as printed in the license header"
+          },
+          "emails": {
+            "type": "array",
+            "description": "Emails the owner commits with; used to attribute commits, never printed in the header",
+            "items": {
+              "type": "string",
+              "format": "email"
+            },
+            "minItems": 1
+          },
+          "since": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{7,40}$"
+          }
+        },
+        "required": [
+          "identifier",
+          "emails",
+          "since"
+        ]
+      },
+      "minItems": 1
+    },
     "data": {
-      "description": "Template parameters referenced in `headerFile` as `{{.NameOfParameter}}`",
-      "type": "object",
-      "properties": {
-        "Year": {
-          "$comment": "Year is a reserved property and cannot be used",
-          "not": {}
+      "description": "Copyright ownership entries, computed by remedy from `owners` and the commit history",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "owner": {
+            "type": "string",
+            "$comment": "owner is filled in by remedy and cannot be set",
+            "not": {}
+          },
+          "emails": {
+            "$comment": "emails are filled in by remedy and cannot be set",
+            "not": {}
+          },
+          "yearStart": {
+            "type": "string",
+            "$comment": "yearStart is filled in by remedy and cannot be set",
+            "not": {}
+          },
+          "yearEnd": {
+            "type": "string",
+            "$comment": "yearEnd is filled in by remedy and cannot be set",
+            "not": {}
+          }
         },
-        "YearRange": {
-          "$comment": "YearRange is a reserved property and cannot be used",
-          "not": {}
-        },
-        "StartYear": {
-          "$comment": "StartYear is a reserved property and cannot be used",
-          "not": {}
-        },
-        "EndYear": {
-          "$comment": "EndYear is a reserved property and cannot be used",
-          "not": {}
-        }
+        "additionalProperties": false
       }
     }
   },
   "required": [
     "headerFile",
     "style",
-    "includes"
+    "includes",
+    "owners"
   ]
 }

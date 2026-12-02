@@ -21,9 +21,9 @@ func PrependString(head string, tail []string) []string {
 	return append([]string{head}, tail...)
 }
 
-// SliceEqual reports whether both slices hold the same strings in the same
-// order.
-func SliceEqual(a, b []string) bool {
+// SliceEqual reports whether both slices hold the same values in the same
+// order. A nil slice and an empty slice are not equal.
+func SliceEqual[T comparable](a, b []T) bool {
 	if (a == nil) != (b == nil) {
 		return false
 	}

@@ -32,7 +32,7 @@ var _ = Describe("String slices", func() {
 	})
 
 	It("compares slices", func() {
-		Expect(SliceEqual(nil, nil)).To(BeTrue())
+		Expect(SliceEqual[string](nil, nil)).To(BeTrue())
 		Expect(SliceEqual(nil, []string{})).To(BeFalse())
 		Expect(SliceEqual([]string{}, nil)).To(BeFalse())
 		Expect(SliceEqual([]string{}, []string{})).To(BeTrue())
@@ -41,6 +41,8 @@ var _ = Describe("String slices", func() {
 		Expect(SliceEqual([]string{"a", "c"}, []string{"b", "c"})).To(BeFalse())
 		Expect(SliceEqual([]string{"a", "c"}, []string{"a", "c"})).To(BeTrue())
 		Expect(SliceEqual([]string{"a", "c"}, []string{"c", "a"})).To(BeFalse())
+		Expect(SliceEqual([]int{1, 2}, []int{1, 2})).To(BeTrue(), "works with any comparable element type")
+		Expect(SliceEqual([]int{1, 2}, []int{2, 1})).To(BeFalse())
 	})
 
 	It("prepends strings to it", func() {
