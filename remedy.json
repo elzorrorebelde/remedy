@@ -2,7 +2,7 @@
   "headerFile": "./license-header.txt",
   "style": "SlashStar",
   "includes": ["**/*.go"],
-  "excludes": ["vendor/**/*", "**/*_mocks/**/*"],
+  "excludes": ["vendor/**/*", "**/*_mocks/**/*", "**/.devenv/**/*"],
   "owners": [
     {
       "identifier": "Florent Biville (@fbiville)",
@@ -12,6 +12,11 @@
         "445792+fbiville@users.noreply.github.com"
       ],
       "since": "74bf69c"
+    },
+    {
+      "identifier": "Jorge Javier Araya Navarro",
+      "emails": ["jorge@esavara.cr"],
+      "since": "6ebccf8"
     }
   ]
 }
