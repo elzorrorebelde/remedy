@@ -18,6 +18,7 @@
 package core
 
 import (
+	"bytes"
 	"fmt"
 	"log"
 	"os"
@@ -47,12 +48,12 @@ func (remedy *Remedy) Run(config *ChangeSet) {
 // the first commit of the file.
 func (remedy *Remedy) UpdateFile(change vcs.FileChange, config *ChangeSet) {
 	path := change.Path
-	bytes, err := remedy.Fs.FileReader.Read(path)
+	originalContents, err := remedy.Fs.FileReader.Read(path)
 	if err != nil {
 		log.Fatalf("remedy execution error, cannot read file %s\n\t%v", path, err)
 	}
 
-	fileContents := string(bytes)
+	fileContents := string(originalContents)
 	matchLocation := config.HeaderRegex.FindStringIndex(fileContents)
 	existingHeader := ""
 	if matchLocation != nil {
@@ -65,6 +66,9 @@ func (remedy *Remedy) UpdateFile(change vcs.FileChange, config *ChangeSet) {
 		log.Fatalf("remedy execution error, cannot parse header for file %s\n\t%v", path, err)
 	}
 	newContents := append([]byte(fmt.Sprintf("%s%s", finalHeaderContent, "\n\n")), []byte(fileContents)...)
+	if bytes.Equal(originalContents, newContents) {
+		return
+	}
 	remedy.writeToFile(path, newContents)
 }
 

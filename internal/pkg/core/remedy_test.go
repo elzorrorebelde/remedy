@@ -81,6 +81,25 @@ var _ = Describe("Remedy", func() {
 		remedy.Run(&configuration)
 	})
 
+	It("does not touch a file whose header is already up to date", func() {
+		header := "// some multi-line header\n// with some text"
+		fileName := "some-file-1"
+		fileContents := header + delimiter + "hello\nworld"
+		fileReader.On("Read", fileName).
+			Return([]byte(fileContents), nil).
+			Once()
+
+		configuration := core.ChangeSet{
+			HeaderRegex: getRegex("some multi-line header", "with some text"),
+			Template:    parse("// some multi-line header \n// with some text"),
+			Files:       []vcs.FileChange{{Path: fileName}},
+		}
+
+		remedy.Run(&configuration)
+
+		fileWriter.AssertNotCalled(t, "Open", fileName, os.O_WRONLY|os.O_TRUNC, os.ModeAppend)
+	})
+
 	It("updates the header according to the comment style", func() {
 		oldHeader := "// some multi-line header\n// with some text"
 		newHeader := `/*
