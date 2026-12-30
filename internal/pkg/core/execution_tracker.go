@@ -25,9 +25,25 @@ import (
 	"github.com/elzorrorebelde/remedy/internal/pkg/vcs"
 	"log"
 	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 )
+
+const defaultTrackerFileName = ".remedy-run"
+
+// ValidateTrackerName reports whether name can be used as an execution tracker
+// file name. Only plain file names are accepted: the tracker always lives at
+// the repository root. An empty name is valid and means the default.
+func ValidateTrackerName(name string) error {
+	if name == "" {
+		return nil
+	}
+	if name == "." || name == ".." || filepath.Base(name) != name {
+		return fmt.Errorf("invalid tracker name '%s': only a file name is accepted, the tracker is always created at the repository root", name)
+	}
+	return nil
+}
 
 // Keeps track of remedy execution
 type ExecutionTracker interface {
@@ -60,6 +76,9 @@ type ExecutionVcsTracker struct {
 	FileSystem   *fs.FileSystem
 	Clock        helper.Clock
 	ConfigLoader ConfigurationLoader
+	// TrackerFileName is the name of the execution tracker file, which always
+	// lives at the repository root. When empty it defaults to .remedy-run.
+	TrackerFileName string
 }
 
 // RetrieveVersionedTemplate returns the currently configured header template,
@@ -250,13 +269,21 @@ func (evt *ExecutionVcsTracker) getLegacyExecutionConfigurationPath(trackingCont
 }
 
 // getTrackerFilePath returns the path of the execution tracker file at the
-// repository root, whether it exists or not.
+// repository root, whether it exists or not. The file name defaults to
+// .remedy-run.
 func (evt *ExecutionVcsTracker) getTrackerFilePath() (string, error) {
+	if err := ValidateTrackerName(evt.TrackerFileName); err != nil {
+		return "", err
+	}
 	root, err := evt.Versioning.Root()
 	if err != nil {
 		return "", fmt.Errorf("could not proceed to repository root: %w", err)
 	}
-	path := fmt.Sprintf("%s/%s", root, ".remedy-run")
+	trackerFileName := evt.TrackerFileName
+	if trackerFileName == "" {
+		trackerFileName = defaultTrackerFileName
+	}
+	path := filepath.Join(root, trackerFileName)
 	info, err := evt.FileSystem.FileReader.Stat(path)
 	if os.IsNotExist(err) {
 		return path, err

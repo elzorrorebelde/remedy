@@ -29,6 +29,13 @@ import (
 func main() {
 	log.Print("Starting...")
 
+	configFile := flag.String("configuration", "remedy.json", "Path to configuration file")
+	trackerName := flag.String("tracker", ".remedy-run", "Name of the execution tracker file, created at the repository root")
+	flag.Parse()
+	if err := core.ValidateTrackerName(*trackerName); err != nil {
+		log.Fatalf("remedy configuration error\n\t%v\n", err)
+	}
+
 	// dependency graph - begin
 	environment := core.DefaultEnvironment()
 	fileSystem := environment.FileSystem
@@ -38,10 +45,11 @@ func main() {
 		SchemaLoader:   &core.JsonSchemaFileLoader{},
 	}
 	executionTracker := &core.ExecutionVcsTracker{
-		Versioning:   environment.VersioningClient.GetClient(),
-		FileSystem:   fileSystem,
-		Clock:        environment.Clock,
-		ConfigLoader: configLoader,
+		Versioning:      environment.VersioningClient.GetClient(),
+		FileSystem:      fileSystem,
+		Clock:           environment.Clock,
+		ConfigLoader:    configLoader,
+		TrackerFileName: *trackerName,
 	}
 	configurationResolver := &core.ConfigurationResolver{
 		Environment:      environment,
@@ -51,7 +59,7 @@ func main() {
 	remedy := &core.Remedy{Fs: fileSystem, Clock: environment.Clock}
 	// dependency graph - end
 
-	configFile, configuration := loadConfiguration(configLoader, configurationResolver)
+	configFile, configuration := loadConfiguration(configFile, configLoader, configurationResolver)
 	if len(configuration.Files) > 0 {
 		remedy.Run(configuration)
 		if err := executionTracker.TrackExecution(configFile); err != nil {
@@ -64,12 +72,9 @@ func main() {
 	log.Print("Done!")
 }
 
-// loadConfiguration parses the command-line flags, validates and loads the
-// configuration file and resolves the change set to apply.
-func loadConfiguration(configLoader *core.ConfigurationFileLoader, configResolver *core.ConfigurationResolver) (*string, *core.ChangeSet) {
-	configFile := flag.String("configuration", "remedy.json", "Path to configuration file")
-	flag.Parse()
-
+// loadConfiguration validates and loads the configuration file and resolves
+// the change set to apply.
+func loadConfiguration(configFile *string, configLoader *core.ConfigurationFileLoader, configResolver *core.ConfigurationResolver) (*string, *core.ChangeSet) {
 	userConfiguration, err := configLoader.ValidateAndLoad(*configFile)
 	if err != nil {
 		log.Fatalf("remedy configuration error, cannot load\n\t%v\n", err)

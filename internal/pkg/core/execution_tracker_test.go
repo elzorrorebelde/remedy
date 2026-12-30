@@ -25,6 +25,7 @@ import (
 	"github.com/elzorrorebelde/remedy/internal/pkg/fs_mocks"
 	"github.com/elzorrorebelde/remedy/internal/pkg/vcs_mocks"
 	. "github.com/onsi/ginkgo"
+	. "github.com/onsi/ginkgo/extensions/table"
 	. "github.com/onsi/gomega"
 	"os"
 	"strings"
@@ -446,6 +447,44 @@ var _ = Describe("The execution tracker", func() {
 				})
 			})
 		})
+
+		DescribeTable("when using a custom tracker name",
+			func(trackerName string, expectedTrackerPath string) {
+				tracker.TrackerFileName = trackerName
+
+				fileReader.On("Read", currentHeaderFile).
+					Return([]byte(currentHeaderContents), nil)
+				vcs.On("Root").
+					Return(fakeRepositoryRoot, nil)
+				fileReader.On("Stat", expectedTrackerPath).
+					Return(nil, os.ErrNotExist)
+
+				versionedTemplate, err := tracker.RetrieveVersionedTemplate(currentConfiguration)
+
+				Expect(err).NotTo(HaveOccurred())
+				Expect(versionedTemplate.Revision).To(BeEmpty())
+				Expect(strings.Join(versionedTemplate.Current.Lines, "\n")).To(Equal(currentHeaderContents))
+			},
+			Entry("resolves the name at the repository root",
+				".remedy-custom-run", "/path/to/.remedy-custom-run"),
+			Entry("falls back to the default when empty",
+				"", "/path/to/.remedy-run"),
+		)
+
+		Context("with a tracker name containing a directory", func() {
+			BeforeEach(func() {
+				tracker.TrackerFileName = "sub/custom-run"
+				fileReader.On("Read", currentHeaderFile).
+					Return([]byte(currentHeaderContents), nil)
+			})
+
+			It("rejects it", func() {
+				_, err := tracker.RetrieveVersionedTemplate(currentConfiguration)
+
+				Expect(err).To(MatchError("invalid tracker name 'sub/custom-run': " +
+					"only a file name is accepted, the tracker is always created at the repository root"))
+			})
+		})
 	})
 
 	Describe("when tracking remedy execution", func() {
@@ -534,6 +573,23 @@ encoded_header:%s
 				Expect(err).To(BeNil())
 			})
 		})
+
+		DescribeTable("when tracking with a custom tracker name",
+			func(trackerName string, expectedTrackerPath string) {
+				tracker.TrackerFileName = trackerName
+				vcs.On("Root").Return(repositoryFakeRoot, nil)
+				fileReader.On("Stat", expectedTrackerPath).Return(nil, os.ErrNotExist)
+				fileReader.On("Read", configurationPath).Return([]byte(configuration), nil)
+				fileReader.On("Read", headerPath).Return([]byte(header), nil)
+				fileWriter.On("Write", expectedTrackerPath, expectedContents, fileMode).Return(nil)
+
+				Expect(tracker.TrackExecution(&configurationPath)).To(BeNil())
+			},
+			Entry("writes the named file at the repository root",
+				".remedy-custom-run", "/path/to/.remedy-custom-run"),
+			Entry("writes the default file when empty",
+				"", "/path/to/.remedy-run"),
+		)
 
 		Context("with an error while proceeding to repository root", func() {
 			var err error

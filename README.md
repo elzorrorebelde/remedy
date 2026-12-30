@@ -63,6 +63,22 @@ Alternatively, the configuration file can be explicitly provided:
  ${GOBIN:-`go env GOPATH`/bin}/remedy --configuration /path/to/configuration.json
 ```
 
+### Run with custom execution tracker
+
+The execution tracker file, which records the last processed configuration and
+header so that subsequent runs only touch changed files, defaults to
+`.remedy-run` at the repository root. Its file name can be changed with the
+`--tracker` option:
+
+```shell
+ ${GOBIN:-`go env GOPATH`/bin}/remedy --tracker .remedy-custom-run
+```
+
+Only a file name is accepted: the tracker is always created at the repository
+root, regardless of the directory `remedy` is invoked from. Names containing a
+directory (e.g. `ci/remedy-run`) are rejected. When the option is omitted,
+`.remedy-run` is used.
+
 ## Reference documentation
 
 ### Approach
