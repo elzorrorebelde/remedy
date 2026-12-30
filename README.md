@@ -79,6 +79,42 @@ root, regardless of the directory `remedy` is invoked from. Names containing a
 directory (e.g. `ci/remedy-run`) are rejected. When the option is omitted,
 `.remedy-run` is used.
 
+### Run with Nix
+
+Flakes are supported on `x86_64-linux`, `aarch64-linux`, `x86_64-darwin` and
+`aarch64-darwin`:
+
+```shell
+# run it straight from the flake
+nix run github:elzorrorebelde/remedy
+
+# or build it and install it into a profile
+nix profile install github:elzorrorebelde/remedy
+```
+
+NixOS users can add the flake as an input and pick up the provided overlay so
+that `pkgs.remedy` becomes available:
+
+```nix
+{
+  inputs.remedy.url = "github:elzorrorebelde/remedy";
+
+  outputs = { nixpkgs, remedy, ... }:
+  let
+    pkgs = import nixpkgs {
+      system = "x86_64-linux";
+      overlays = [ remedy.overlays.default ];
+    };
+  in
+  {
+    # e.g. environment.systemPackages = [ pkgs.remedy ];
+  };
+}
+```
+
+`nix develop` provides a shell with Go and `mockery`, and `nix fmt` formats the
+Nix sources with `nixfmt`.
+
 ## Reference documentation
 
 ### Approach
