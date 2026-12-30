@@ -101,13 +101,31 @@ func ApplyComments(lines []string, style CommentStyle) ([]string, error) {
 }
 
 // prependLine prefixes one header line with the comment symbol of the style.
-// Empty lines keep only the symbol, trimmed from its trailing spaces.
+// Empty and whitespace-only lines keep only the symbol, trimmed from its
+// trailing spaces.
 func prependLine(style CommentStyle, line string) string {
 	comment := style.GetString()
-	if line == "" {
+	if strings.TrimSpace(line) == "" {
 		return strings.TrimRight(comment, " ")
 	}
 	return comment + line
+}
+
+// trimTrailingWhitespace removes trailing spaces and tabs from every line of
+// the given content, preserving line breaks.
+func trimTrailingWhitespace(content string) string {
+	lines := strings.Split(content, "\n")
+	return strings.Join(trimTrailingWhitespaceLines(lines), "\n")
+}
+
+// trimTrailingWhitespaceLines removes trailing spaces and tabs from every line
+// of the given slice.
+func trimTrailingWhitespaceLines(lines []string) []string {
+	trimmed := make([]string, len(lines))
+	for i, line := range lines {
+		trimmed[i] = strings.TrimRight(line, " \t")
+	}
+	return trimmed
 }
 
 // extractKeys returns the names of the given comment styles.

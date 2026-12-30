@@ -27,6 +27,7 @@ import (
 	"github.com/elzorrorebelde/remedy/internal/pkg/fs_mocks"
 	"github.com/elzorrorebelde/remedy/internal/pkg/vcs"
 	. "github.com/onsi/ginkgo"
+	. "github.com/onsi/ginkgo/extensions/table"
 	. "github.com/onsi/gomega"
 )
 
@@ -56,7 +57,7 @@ var _ = Describe("Remedy", func() {
 	})
 
 	It("writes the header of matched files", func() {
-		header := "// some multi-line header \n// with some text"
+		header := "// some multi-line header\n// with some text"
 		fakeFile := new(fs_mocks.File)
 		fileContents := "hello\nworld"
 		fileName := "some-file-1"
@@ -81,7 +82,7 @@ var _ = Describe("Remedy", func() {
 	})
 
 	It("updates the header according to the comment style", func() {
-		oldHeader := "// some multi-line header \n// with some text"
+		oldHeader := "// some multi-line header\n// with some text"
 		newHeader := `/*
 * some multi-line header
 * with some text
@@ -108,6 +109,54 @@ var _ = Describe("Remedy", func() {
 
 		remedy.Run(&configuration)
 	})
+
+	DescribeTable("writes headers rendered from multi-line loops without trailing whitespace",
+		func(templateSource string, newHeader string) {
+			fakeFile := new(fs_mocks.File)
+			fileContents := "hello\nworld"
+			fileName := "some-file-1"
+			fileReader.On("Read", fileName).
+				Return([]byte(fileContents), nil).
+				Once()
+			fileWriter.On("Open", fileName, os.O_WRONLY|os.O_TRUNC, os.ModeAppend).
+				Return(fakeFile, nil).
+				Once()
+			fakeFile.On("Write", []byte(newHeader+delimiter+fileContents)).Return(nil).Once()
+			fakeFile.On("Close").Return(nil).Once()
+
+			configuration := core.ChangeSet{
+				HeaderRegex: getRegex("Copyright {{.YearRange}} {{.Owner}}"),
+				Template:    parse(templateSource),
+				Owners: []core.Owner{
+					{Identifier: "Florent Biville", Emails: []string{"florent@example.com"}, Since: "old-sha"},
+					{Identifier: "Jorge Araya", Emails: []string{"jorge@example.com"}, Since: "new-sha"},
+				},
+				Windows: []vcs.Window{{Since: year(2018), Until: year(2021)}, {Since: year(2021)}},
+				Files: []vcs.FileChange{{
+					Path:            fileName,
+					CreationYear:    2018,
+					LastEditionYear: 2026,
+					Commits: []vcs.Commit{
+						{Timestamp: year(2026), Email: "jorge@example.com"},
+						{Timestamp: year(2021), Email: "jorge@example.com"},
+						{Timestamp: year(2019), Email: "florent@example.com"},
+						{Timestamp: year(2018), Email: "florent@example.com"},
+					},
+				}},
+			}
+
+			remedy.Run(&configuration)
+		},
+		Entry("SlashSlash",
+			"// {{range .Owners}}Copyright {{.YearRange}} {{.Owner}}\n// {{end}}",
+			"// Copyright 2018-2019 Florent Biville\n// Copyright 2021-2026 Jorge Araya\n//"),
+		Entry("Hash",
+			"# {{range .Owners}}Copyright {{.YearRange}} {{.Owner}}\n# {{end}}",
+			"# Copyright 2018-2019 Florent Biville\n# Copyright 2021-2026 Jorge Araya\n#"),
+		Entry("SlashStar",
+			"/*\n * {{range .Owners}}Copyright {{.YearRange}} {{.Owner}}\n * {{end}}\n */",
+			"/*\n * Copyright 2018-2019 Florent Biville\n * Copyright 2021-2026 Jorge Araya\n *\n */"),
+	)
 
 	It("writes one copyright line per owner with the years of its commits", func() {
 		newHeader := "// Copyright 2018-2019 Florent Biville\n// Copyright 2021-2026 Jorge Araya"

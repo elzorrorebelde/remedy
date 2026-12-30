@@ -308,9 +308,11 @@ func matchValueByKeyInLine(key string, contents string) ([]string, error) {
 }
 
 // template builds a header template from raw file contents and its data.
+// Trailing line breaks (typically added by editors) are dropped so they do not
+// become an extra blank header line.
 func template(contents string, data []OwnerData, owners []Owner) *HeaderTemplate {
 	return &HeaderTemplate{
-		Lines:  strings.Split(contents, "\n"),
+		Lines:  strings.Split(strings.TrimRight(contents, "\r\n"), "\n"),
 		Data:   data,
 		Owners: owners,
 	}

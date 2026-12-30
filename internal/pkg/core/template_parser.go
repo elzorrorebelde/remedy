@@ -83,7 +83,7 @@ func detectionLines(previous *HeaderTemplate) ([]string, int, int, error) {
 		return nil, -1, -1, nil
 	}
 	if !hasOwnerLoop(previous.Lines) {
-		return previous.Lines, -1, -1, nil
+		return trimTrailingWhitespaceLines(previous.Lines), -1, -1, nil
 	}
 	withoutOwners, err := renderPrevious(previous, 0)
 	if err != nil {
@@ -108,7 +108,8 @@ func renderPrevious(previous *HeaderTemplate, owners int) ([]string, error) {
 	if err := previousTemplate.Execute(builder, holeData(owners)); err != nil {
 		return nil, err
 	}
-	return strings.Split(builder.String(), "\n"), nil
+	lines := strings.Split(strings.TrimRight(builder.String(), "\n\r"), "\n")
+	return trimTrailingWhitespaceLines(lines), nil
 }
 
 // insertedLines returns the half-open range of lines that rendering one owner

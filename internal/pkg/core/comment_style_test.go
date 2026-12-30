@@ -74,6 +74,24 @@ var _ = Describe("Comment styles", func() {
 
 		Expect(style.GetName()).To(Equal("SlashSlash"))
 	})
+
+	DescribeTable("decorate header lines without trailing whitespace",
+		func(styleName string, lines []string, expected []string) {
+			result, err := ApplyComments(lines, ParseCommentStyle(styleName))
+
+			Expect(err).NotTo(HaveOccurred())
+			Expect(result).To(Equal(expected))
+		},
+		Entry("Hash: blank lines keep only the hash", "Hash",
+			[]string{"hello", "", " \t "},
+			[]string{"# hello", "#", "#"}),
+		Entry("SlashSlash: tabs-only lines keep only the slashes", "SlashSlash",
+			[]string{"hello", "\t\t"},
+			[]string{"// hello", "//"}),
+		Entry("SlashStar: whitespace-only lines keep only the star", "SlashStar",
+			[]string{"hello", "   "},
+			[]string{"/*", " * hello", " *", " */"}),
+	)
 })
 
 // namesOf returns the sorted names of the given styles, checking that every

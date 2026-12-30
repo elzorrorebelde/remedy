@@ -51,7 +51,7 @@ func ComputeHeaderDetectionRegexWithLoop(lines []string, from int, to int) strin
 	repeated := ""
 	insertAt := -1
 	for index, line := range lines {
-		if line == "" {
+		if strings.TrimSpace(line) == "" {
 			continue
 		}
 		fragment := MatchingLine(line, styles)
@@ -122,10 +122,11 @@ func ClosingLine(styles []CommentStyle) string {
 
 // commentedEmptyLine returns the regexp fragment matching any number of empty
 // lines, either blank or reduced to a comment symbol (for example " *" or
-// "#"). Formatters and manual edits insert or remove such lines freely.
+// "#"). Formatters and manual edits insert or remove such lines freely, and
+// they may also leave trailing horizontal whitespace after the comment symbol.
 func commentedEmptyLine(styles []CommentStyle) string {
 	prefixes := combineRegexes(styles, func(style CommentStyle) string { return style.GetString() })
-	return fmt.Sprintf(`(?:%s?\n)*`, prefixes)
+	return fmt.Sprintf(`(?:%s*%s?%s*\n)*`, horizontalSpace, prefixes, horizontalSpace)
 }
 
 // linePattern turns one header line into a regex fragment:

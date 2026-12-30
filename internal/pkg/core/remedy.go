@@ -91,7 +91,7 @@ func (remedy *Remedy) renderHeader(change vcs.FileChange, config *ChangeSet, exi
 	if err := config.Template.Execute(builder, data); err != nil {
 		return "", err
 	}
-	return builder.String(), nil
+	return strings.TrimRight(trimTrailingWhitespace(builder.String()), "\n\r"), nil
 }
 
 // clock returns the clock to date unversioned files with.

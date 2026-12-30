@@ -116,6 +116,22 @@ var _ = Describe("Template parser", func() {
 		Expect(result.DetectionRegex.MatchString("\n// hello\n// \n// \n\n// world\n// \n\n")).To(BeTrue(), "matches with extra commented empty lines")
 	})
 
+	It("detects previous headers written with trailing whitespace on blank lines", func() {
+		versionedTemplate := &core.VersionedHeaderTemplate{
+			Previous: &loopTemplate,
+			Current:  &loopTemplate,
+			Revision: "",
+		}
+
+		result, err := core.ParseTemplate(versionedTemplate, styles.Hash{})
+
+		Expect(err).NotTo(HaveOccurred())
+		Expect(result.DetectionRegex.MatchString("# Copyright 2018-2019 Someone Else\n# \n# Copyright 2020-2021 Another Person")).To(BeTrue(),
+			"matches the header written with a trailing space on blank comment lines")
+		Expect(result.DetectionRegex.MatchString("# Copyright 2018-2019 Someone Else\n#\n# Copyright 2020-2021 Another Person")).To(BeTrue(),
+			"matches the header without trailing whitespace")
+	})
+
 	It("fails when the template references parameters that no longer exist", func() {
 		legacyTemplate := core.HeaderTemplate{Lines: []string{"Copyright {{.Year}} {{.Owner}}"}}
 

@@ -123,6 +123,27 @@ var _ = Describe("The execution tracker", func() {
 				})
 			})
 
+			DescribeTable("drops trailing line breaks of the header file",
+				func(contents string, expectedLines []string) {
+					fileReader.On("Read", currentHeaderFile).
+						Return([]byte(contents), nil)
+					vcs.On("Root").
+						Return(fakeRepositoryRoot, nil)
+					fileReader.On("Stat", trackerFilePath).
+						Return(nil, os.ErrNotExist)
+
+					versionedTemplate, err := tracker.RetrieveVersionedTemplate(currentConfiguration)
+
+					Expect(err).NotTo(HaveOccurred())
+					Expect(versionedTemplate.Current.Lines).To(Equal(expectedLines))
+					Expect(versionedTemplate.Previous.Lines).To(Equal(expectedLines))
+				},
+				Entry("with a trailing line feed", "some\nheader\n", []string{"some", "header"}),
+				Entry("with several trailing line breaks", "some\nheader\n\n", []string{"some", "header"}),
+				Entry("with a trailing carriage return and line feed", "some\nheader\r\n", []string{"some", "header"}),
+				Entry("without any trailing line break", "some\nheader", []string{"some", "header"}),
+			)
+
 			Context("with an error when reading current header file", func() {
 				expectedErr := fmt.Errorf("current header error")
 
