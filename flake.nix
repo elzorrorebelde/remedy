@@ -6,6 +6,10 @@
   outputs =
     { self, nixpkgs }:
     let
+      # Single source of truth for the packaged version: keep it in sync with
+      # the release tag (see README's Nix section).
+      version = "1.3";
+
       systems = [
         "x86_64-linux"
         "aarch64-linux"
@@ -25,7 +29,10 @@
       # Lets NixOS users do `pkgs.remedy` after adding the overlay, or
       # `nixpkgs.overlays = [ inputs.remedy.overlays.default ]`.
       overlays.default = final: prev: {
-        remedy = final.callPackage ./nix/package.nix { src = self; };
+        remedy = final.callPackage ./nix/package.nix {
+          inherit version;
+          src = self;
+        };
       };
 
       packages = forAllSystems (

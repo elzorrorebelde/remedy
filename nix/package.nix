@@ -1,7 +1,7 @@
 {
   lib,
   buildGoModule,
-  version ? "1.2",
+  version,
   src,
 }:
 
