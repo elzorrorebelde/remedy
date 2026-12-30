@@ -53,10 +53,32 @@
         "type": "github"
       }
     },
+    "remedy": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798671368,
+        "narHash": "sha256-X8H3T6H6EUvPeguAIPLT2LVdrziljDBIRK1v0kq1GB0=",
+        "owner": "elzorrorebelde",
+        "repo": "remedy",
+        "rev": "5140d3dc9a839d5c4d9fbcc95135e97966db7d61",
+        "type": "github"
+      },
+      "original": {
+        "owner": "elzorrorebelde",
+        "ref": "1.3",
+        "repo": "remedy",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
         "devenv": "devenv",
-        "nixpkgs": "nixpkgs"
+        "nixpkgs": "nixpkgs",
+        "remedy": "remedy"
       }
     }
   },

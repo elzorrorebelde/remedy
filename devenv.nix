@@ -1,5 +1,6 @@
 {
   pkgs,
+  inputs,
   ...
 }:
 
@@ -8,6 +9,8 @@
     pkgs.git
     pkgs.gnumake
     pkgs.go-mockery
+    # Packaged remedy, consumed from its own flake (see devenv.yaml).
+    inputs.remedy.packages.${pkgs.stdenv.system}.default
   ];
 
   languages.go = {
